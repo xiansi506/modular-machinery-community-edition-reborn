@@ -8,9 +8,7 @@ import com.reborn.modularmachinery.machine.MachineModifier;
 import com.reborn.modularmachinery.machine.MachineMultiBlockModifier;
 import com.reborn.modularmachinery.machine.MachinePattern;
 import com.reborn.modularmachinery.machine.StructurePreview;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -28,11 +26,8 @@ import java.util.Map;
  * <p>A machine with its own controller draws that one at the origin, so the preview shows the block the player
  * actually places; everything else draws the generic {@code machine_controller}.
  *
- * <p>The ingredient grid is the original's {@code IngredientList}: 174×36 at (5, 179), nine 18px slots per row,
- * two rows, left-aligned, with each slot drawn from the panel texture's own slot sprite at (184,194). The
- * original made that list scrollable; this panel does not have a scrolling widget, so a definition with more
- * than {@value PreviewLayout#COMPONENT_CAPACITY} distinct blocks uses the last slot for a {@code +N} marker
- * instead. Every component still reaches JEI's index through a hidden slot, so lookup is unaffected.
+ * <p>The ingredient grid shows up to two rows of nine slots. The panel supplies the current scroll window,
+ * and every component reaches JEI's search index through a hidden slot.
  */
 public final class StructurePreviews {
 
@@ -202,11 +197,6 @@ public final class StructurePreviews {
         return List.copyOf(stacks.values());
     }
 
-    /** How many components fit in the 174×36 grid, reserving the last slot for the overflow marker. */
-    public static int visibleComponentCount(int total) {
-        return total > PreviewLayout.COMPONENT_CAPACITY ? PreviewLayout.COMPONENT_CAPACITY - 1 : total;
-    }
-
     /**
      * Draws the ingredient grid's items and slot art, plus the original's white hover overlay.
      *
@@ -218,8 +208,7 @@ public final class StructurePreviews {
      */
     public static void drawComponents(GuiGraphics graphics, List<ItemStack> components,
                                       int originX, int originY, double mouseX, double mouseY) {
-        int shown = visibleComponentCount(components.size());
-        for (int i = 0; i < shown; i++) {
+        for (int i = 0; i < components.size(); i++) {
             int x = originX + PreviewLayout.componentX(i);
             int y = originY + PreviewLayout.componentY(i);
             PreviewAtlas.INGREDIENT_SLOT.draw(graphics, x, y);
@@ -234,33 +223,10 @@ public final class StructurePreviews {
     }
 
     /**
-     * Draws the {@code +N} marker in the last grid slot when a definition has more distinct blocks than two rows
-     * of nine can show.
-     *
-     * <p>Both hosts call this: the marker is not a slot in JEI, so nothing else would draw it. The original's
-     * list scrolled instead; this panel has no scrolling widget.
-     */
-    public static void drawComponentOverflow(GuiGraphics graphics, List<ItemStack> components,
-                                             int originX, int originY) {
-        int shown = visibleComponentCount(components.size());
-        if (components.size() <= shown) {
-            return;
-        }
-        int x = originX + PreviewLayout.componentX(shown);
-        int y = originY + PreviewLayout.componentY(shown);
-        PreviewAtlas.INGREDIENT_SLOT.draw(graphics, x, y);
-        graphics.drawString(Minecraft.getInstance().font, Component.literal("+" + (components.size() - shown)),
-                x + 2, y + 5, 0xFF404040, false);
-    }
-
-    /**
-     * The component under a panel-space mouse position.
-     *
-     * <p>Returns {@code null} for empty slots and for the overflow marker, which carries no item. Only the
-     * screen needs this: in JEI the grid is made of real recipe slots and JEI resolves the hover itself.
+     * The component under a panel-space mouse position in the visible grid, or {@code null} outside a filled slot.
      */
     public static ItemStack componentAt(List<ItemStack> components, double mouseX, double mouseY) {
-        for (int i = 0; i < visibleComponentCount(components.size()); i++) {
+        for (int i = 0; i < components.size(); i++) {
             if (isInsideSlot(mouseX, mouseY, i)) {
                 return components.get(i);
             }

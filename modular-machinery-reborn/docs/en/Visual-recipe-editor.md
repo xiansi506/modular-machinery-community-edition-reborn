@@ -4,7 +4,7 @@
 
 # Visual recipe editor
 
-Version **0.121.62**, Minecraft 1.20.1 / Forge / Java 17, protocol **13**. Update both peers. The first implementation is complete; real input, drag/drop, GUI and multiplayer acceptance are still pending.
+For **MMCER 0.125.0 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Update both peers. In-game input, drag and drop, layout, and multiplayer acceptance are pending.
 
 Open `/mm-recipe_editor` as a creative player with permission level 2, or `/mm-recipe_editor "namespace:machine"`. The console cannot open a player screen; holding the structure tool is unnecessary.
 

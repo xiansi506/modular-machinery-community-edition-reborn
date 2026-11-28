@@ -1,14 +1,18 @@
 > **Current safety behavior:** Since 0.121.85, a fractional WILL/EMBER recipe may start at an affordable parallel count even when one copy cannot move the balance. Nominal cost and existing movement precision are unchanged. Unknown/complex port plans or exhausted search budgets report incomplete and do not pay; lower the parallel ceiling or use supported local ports. [Verification](../归档/开发记录/已完成-2026-11-06/修复记录-剩余G3-0.121.85-2026-11-05.md). Offline validation only; no game deployment.
 
-# Magic resources: Botania, Nature’s Aura and Blood Magic 3 (0.121.0)
+# Magic resources: Botania, Nature’s Aura and Blood Magic 3
 
-For Minecraft 1.20.1 / Forge. Each integration is optional; its hatches and requirement types register only when that mod is installed. API checks used **Botania 1.20.1-455-FORGE**, **Nature’s Aura 39.4** and **Blood Magic 3.3.8-50**. Install their own dependencies as well. Both client and server must use protocol **13**.
+For **MMCER 0.125.0 / Minecraft 1.20.1 / Forge**, protocol **14**. Installing an optional integration registers its hatches and requirement types. API checks used **Botania 1.20.1-455-FORGE**, **Nature’s Aura 39.4** and **Blood Magic 3.3.8-50**. Install the dependencies for each integration you choose.
 
 Custom machines can consume and produce these resources. This does not import recipes from third-party machines such as the Blood Altar. Other magic integrations remain deferred.
 
+## JEI Mana gauge
+
+Botania mana requirements use a short blue 5×63 gauge that fills from the bottom. One-time requirements use the recipe amount. Per-tick requirements use the amount per tick multiplied by the base recipe duration. Hover to read the exact amount, the base batch total for per-tick requirements, and any tooltip supplied by the recipe author. The full display scale is **10,000 mana**. Hatch capacity and settlement use the existing recipe and configuration rules.
+
 ## JEI Aura gauge
 
-Aura recipe requirements use a green 6×80 vertical gauge in separate input/output columns. Only Nature’s Aura and JEI are needed; gugu-utils is not a runtime dependency. Mana, LP and Demon Will retain colored text cells.
+Aura recipe requirements use a green 6×80 gauge in separate input and output columns with Nature’s Aura and JEI installed. LP and Demon Will use colored text cells.
 
 - One-time requirements display amount. Per-tick requirements display amount × recipeTime as the total for one recipe execution.
 - Full scale is **166666 raw Aura units**, for display only. It is neither the local world balance nor a hatch capacity or processing limit. Amounts above the scale fill the bar and show “+”.

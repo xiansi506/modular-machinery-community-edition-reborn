@@ -2,7 +2,6 @@ package com.reborn.modularmachinery.client.jei;
 
 import com.reborn.modularmachinery.client.preview.PreviewLayout;
 import com.reborn.modularmachinery.client.preview.PreviewPanel;
-import com.reborn.modularmachinery.client.preview.StructurePreviews;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import net.minecraft.world.item.ItemStack;
 
@@ -41,10 +40,9 @@ final class PreviewIngredientSlots {
     }
 
     void sync() {
-        var components = panel.components();
-        int shown = StructurePreviews.visibleComponentCount(components.size());
+        var components = panel.visibleComponents();
         for (int i = 0; i < PreviewLayout.COMPONENT_CAPACITY; i++) {
-            update(COMPONENT + i, i < shown ? components.get(i) : ItemStack.EMPTY,
+            update(COMPONENT + i, i < components.size() ? components.get(i) : ItemStack.EMPTY,
                     PreviewLayout.componentItemX(i), PreviewLayout.componentItemY(i));
         }
         var selected = panel.selectedIngredients();

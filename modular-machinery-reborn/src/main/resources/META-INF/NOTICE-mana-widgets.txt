@@ -1,0 +1,9 @@
+The texture assets/modular_machinery_reborn/textures/gui/mana_widgets.png is an
+unmodified copy of assets/modularmachinery/textures/gui/widgets.png from
+Modular Machinery: Community Edition for Minecraft 1.12.2.
+Source: https://github.com/KasumiNova/ModularMachinery-Community-Edition
+SHA-256: 6d96bc704387908c13081e1876555410612cf8ef61237a03492b1c456196a349
+
+The JEI bar adapts the ModularMagic ManaRenderer and LayoutMana in the same
+source tree. The Forge 1.20.1 adaptation uses GuiGraphics, restores caller tint,
+and displays the base batch total for per-tick mana requirements.

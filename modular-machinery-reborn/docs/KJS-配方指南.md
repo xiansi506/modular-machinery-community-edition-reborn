@@ -2,7 +2,7 @@
 
 创造模式且权限等级 2 可执行 `/mm-recipe_editor`，用[可视化配方编辑器](可视化配方编辑器.md)编辑、校验和导出配方；也可继续使用本文的手写定义。
 
-适用于 **MMCER 0.124.0 / Minecraft 1.20.1 / Forge**，当前协议 **14**。先完成 [入门机器](使用说明.md)，再按本页加入需求、修改器和并行。目录与重载见 [安装与重载](安装与重载.md)。
+适用于 **MMCER 0.125.0 / Minecraft 1.20.1 / Forge**，通信协议 **14**。先完成入门机器，再按本页加入需求、修改器和并行。[入门机器](使用说明.md) · [安装与重载](安装与重载.md)
 
 JSON 与 KubeJS 示例使用当前接口；标为“片段”的对象须放入指定数组／方法链，不能单独安装。完整基础文件见 [入门包](../examples/docs-quickstart/README.md)。示例已离线核对，游戏内操作仍待验收。
 
@@ -243,7 +243,7 @@ typed API 会生成根 `type`；`event.custom` 和手写 JSON 需要自己写。
 
 ### 只访问指定端口
 
-先在机器 `parts` 中给对应仓口写 `"selector-tag": "feed_a"`，再在需求中写相同字段。该需求只看得到这个结构标签对应的端口。它与 `#forge:ingots/iron` 的物品标签不同。
+先给机器的对应仓口写 `"selector-tag": "feed_a"`，再在需求中写相同字段。坐标写法在 `parts` 条目里写标签，字符写法在 `mapping` 的符号对象里写标签。该需求只看得到这个结构标签对应的端口。`#forge:ingots/iron` 等物品标签用于匹配材料。
 
 工厂端口分组还会进一步限制可见范围；一个组需要能独立满足本次需求，不会自动跨所有组拼料。排错时先移除筛选建立最小例子，再逐项加回。
 
@@ -292,7 +292,7 @@ typed API 会生成根 `type`；`event.custom` 和手写 JSON 需要自己写。
 }
 ```
 
-普通 `parts` 条件也必须允许这个位置放金块，否则换块可能破坏结构。多方块条件使用 `multi-block-modifiers`。升级定义和物品关联示例另见 [examples/pack-author](../examples/pack-author/README.md)，不要把升级物品仅放进总线就当成已声明升级。
+固定结构在这个位置也要允许金块。坐标式可在 `parts` 里列出候选，字符式可在 `mapping` 写候选数组。多方块条件使用 `multi-block-modifiers`。总线中的升级物品需要有对应的升级定义。[升级和物品关联示例](../examples/pack-author/README.md)
 
 ### 并行参数怎样配合
 
@@ -375,6 +375,7 @@ ServerEvents.recipes(event => {
 |---|---|
 | `localizedname` / `prefix` | `.localizedName(text)` / `.prefix(text)` |
 | `parts` | `.part(x,y,z,...elements)`；坐标列表用 `.parts(xs,ys,zs,...elements)` |
+| `pattern` / `mapping` | `.field('pattern', layers).field('mapping', mapping)`，[字段格式](使用说明.md#字符结构写法) |
 | `failure-action` / `requires-blueprint` | `.failureAction(value)` / `.requiresBlueprint(boolean)` |
 | `parallelizable` / `max-parallelism` / `internal-parallelism` | `.parallelizable(boolean)` / `.maxParallelism(n)` / `.internalParallelism(n)` |
 | `has-factory` / `factory-only` / `max-threads` | `.hasFactory(boolean)` / `.factoryOnly(boolean)` / `.maxThreads(n)` |
@@ -385,6 +386,18 @@ ServerEvents.recipes(event => {
 | `geo-model` | `.geoModel(model,texture[,animation,idle,working])` |
 | `color` / `hide-components-when-formed` | `.color(rgb)` / `.hideComponentsWhenFormed(boolean)` |
 | `dynamic-patterns` / `controller-bounding-box` | `.dynamicPattern(object)` / `.controllerBoundingBox(array)` |
+
+下面的机器用字符图定义西侧的石头和控制器下方的铁块。`MachineRegistryEvents.registry` 放在 `server_scripts`，配方可以再用 `ServerEvents.recipes` 绑定同一个机器 ID。
+
+```js
+MachineRegistryEvents.registry(event => {
+  event.machine('tutorial:character_demo')
+    .requiresBlueprint(false)
+    .field('pattern', [['S', '0'], ['_', 'I']])
+    .field('mapping', { S: 'minecraft:stone', I: 'minecraft:iron_block' })
+    .register()
+})
+```
 
 机器构建器已提供 `.color(0x55AADD)`、`.hideComponentsWhenFormed(true)`、`.dynamicPattern(object)` 和 `.controllerBoundingBox(array)`；`.field(key,value)` 可补充根字段，仍须通过 schema 校验。动态对象格式与 JSON 一致，完整实例见 [进阶结构](进阶/进阶结构示例.md)。不要因 JSON 支持就假设存在任意同名方法。KubeJS 机器与数据包冲突时脚本优先；删除脚本后 `/reload` 不会继续保留那份脚本定义。
 

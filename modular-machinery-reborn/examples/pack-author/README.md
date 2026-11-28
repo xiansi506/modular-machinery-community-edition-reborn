@@ -16,7 +16,7 @@
 
 ## 场景 2：定义放数据包 + 配置目录只放「声明」
 
-想让结构可以 `/reload` 热改，就把定义放进数据包，配置目录只留一份**声明**——只写 `registryname`，不写 `parts`：
+要在数据包里用 `/reload` 更新结构，配置目录只需放一份控制器声明。最小声明只写 `registryname`。
 
 ```json
 { "registryname": "example_machine" }
@@ -28,7 +28,7 @@
 
 适合：反复调整结构的开发过程，或把内容作为数据包分发。
 
-**判定规则很简单：文件含 `parts` 就是定义，不含就是声明。** 有声明但没有任何来源提供定义时，加载器会告警说明该方块永远无法成型。
+**完整定义用 `parts` 或 `pattern` + `mapping`。** 配置文件出现任一结构字段时便会进入结构校验。只声明机器 ID 的文件用于注册控制器。单独装声明时，日志会提示为控制器安装完整定义。[字符结构写法](../../docs/使用说明.md#字符结构写法)
 
 ## 场景 3：配方放配置目录
 
@@ -140,8 +140,7 @@
 { "registryname": "example_factory", "has-factory": true }
 ```
 
-`example_factory.json`（定义版）与 `claim-factory-example.json`（声明版）**不要同时放进配置目录**：
-前者含 `parts`、是定义，后者不含、是声明，同名文件只会有一份生效（按 D9 的规则，配置目录胜出）。
+在配置目录选择完整定义或声明版。完整定义会覆盖数据包里同 ID 的机器。声明版注册控制器与工厂选项，机器结构由数据包提供。
 
 ```json
 // config/modular_machinery_reborn/machinery/example_factory.json 的关键字段

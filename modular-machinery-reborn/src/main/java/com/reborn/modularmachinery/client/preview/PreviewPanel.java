@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.fml.ModList;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,16 +41,14 @@ import java.util.Set;
  * viewport there instead handed this class its mouse positions shifted by {@code (PREVIEW_X, PREVIEW_Y) = (6,
  * 26)}, which moved the whole button strip out from under every click.
  *
- * <p><b>What is not the original's.</b> Two intentional differences are documented at their site: the ingredient
- * grid shows an overflow marker instead of scrolling, and the "extra info" button is a toggle that pins its list
- * over the viewport, where the original showed the same list as a hover tooltip only. The title keeps the
- * original's 36 + 2 + 136 split when a {@code prefix} exists, and deliberately does not fall back to drawing the
- * bare translation key when it does not.
+ * <p>The "extra info" button pins its list over the viewport. The title uses a 36 + 2 + 136 split when
+ * a {@code prefix} exists.
  */
 public final class PreviewPanel {
 
     private static final float DRAG_SENSITIVITY = 0.7F;
     private static final float SCROLL_SENSITIVITY = 0.15F;
+    private static final int COMPONENT_THUMB_TRAVEL = PreviewLayout.COMPONENT_TRACK_HEIGHT - PreviewLayout.COMPONENT_THUMB_HEIGHT;
     /** The original's cycle period for replaceable blocks: {@code gui.preview.button.enable_cycle...} says 1.5s. */
     private static final long CYCLE_PERIOD_MILLIS = 1500L;
 
@@ -64,6 +63,9 @@ public final class PreviewPanel {
     private final boolean jeiHost;
     private StructurePreview preview;
     private List<ItemStack> components;
+    private int firstComponentRow;
+    private boolean draggingComponents;
+    private double componentGrabOffset;
     /** 最近一次 render() 收到的面板空间鼠标位置，供 keyPressed 判断悬停格（旧版 mouseOver 的等价物）。 */
     private double lastMouseX;
     private double lastMouseY;
@@ -261,6 +263,7 @@ public final class PreviewPanel {
                 .map(StructurePreview.Block::state).findFirst().orElse(null);
         this.preview = StructurePreviews.of(this.machine, wanted, controller);
         this.components = StructurePreviews.components(this.machine, wanted, controller);
+        this.firstComponentRow = Math.min(this.firstComponentRow, lastComponentRow());
         // 长/高/宽那一行与画面对齐：结构变长了，尺寸行也必须跟着变。
         this.machineInfoLines = buildMachineInfo(this.machine, wanted);
         // 层索引指向的是旧结构的某一层，而结构的层数刚刚变了（动态段会加高/降低）。
@@ -309,6 +312,21 @@ public final class PreviewPanel {
     }
 
     public List<ItemStack> components() { return this.components.stream().map(ItemStack::copy).toList(); }
+
+    /** Snapshot of the material window for the real JEI slots. */
+    public List<ItemStack> visibleComponents() {
+        return componentWindow().stream().map(ItemStack::copy).toList();
+    }
+
+    private List<ItemStack> componentWindow() {
+        int first = this.firstComponentRow * PreviewLayout.COMPONENTS_PER_ROW;
+        return this.components.subList(first, Math.min(first + PreviewLayout.COMPONENT_CAPACITY, this.components.size()));
+    }
+
+    private int lastComponentRow() {
+        int extra = Math.max(0, this.components.size() - PreviewLayout.COMPONENT_CAPACITY);
+        return Mth.positiveCeilDiv(extra, PreviewLayout.COMPONENTS_PER_ROW);
+    }
 
     public boolean isToolbarExpanded() { return this.toolbarExpanded; }
 
@@ -448,9 +466,11 @@ public final class PreviewPanel {
         drawStatus(graphics, font, originX, originY, blocks.size());
 
         if (drawIngredientItems) {
-            StructurePreviews.drawComponents(graphics, this.components, originX, originY, mouseX, mouseY);
+            StructurePreviews.drawComponents(graphics, componentWindow(), originX, originY, mouseX, mouseY);
         }
-        StructurePreviews.drawComponentOverflow(graphics, this.components, originX, originY);
+        if (lastComponentRow() > 0) {
+            drawComponentThumb(graphics, originX, originY, mouseX, mouseY);
+        }
         drawSelectedBlock(graphics, originX, originY);
         drawModifierIngredients(graphics, originX, originY);
 
@@ -595,6 +615,7 @@ public final class PreviewPanel {
             LAYER_ARROW,
             /** The layer selector's 9x90 scrollbar track. */
             LAYER_TRACK,
+            MATERIAL_TRACK,
             /** The 3D viewport, claimed for rotate (left), pan (right) or the middle-click reset. */
             VIEWPORT,
             /** 材料格的一格（E2，仅 Screen 宿主；JEI 宿主的格子是真槽位，走 JEI 自己的 R/U）。 */
@@ -605,6 +626,7 @@ public final class PreviewPanel {
         public static final PointerClaim NONE = new PointerClaim(Kind.NONE, "");
         /** The layer selector's track. */
         public static final PointerClaim LAYER_TRACK = new PointerClaim(Kind.LAYER_TRACK, "layer-track");
+        public static final PointerClaim MATERIAL_TRACK = new PointerClaim(Kind.MATERIAL_TRACK, "material-track");
         /** The 3D viewport. */
         public static final PointerClaim VIEWPORT = new PointerClaim(Kind.VIEWPORT, "viewport");
         /** 材料格的一格（E2；点击已被 JEI 查询消费）。 */
@@ -632,6 +654,8 @@ public final class PreviewPanel {
                     return "layer-arrow " + this.name;
                 case LAYER_TRACK:
                     return "layer-track";
+                case MATERIAL_TRACK:
+                    return "material-track";
                 case VIEWPORT:
                     return "viewport";
                 case MATERIAL:
@@ -666,9 +690,23 @@ public final class PreviewPanel {
         this.layerUp.disarm();
         this.layerDown.disarm();
         this.draggingLayer = false;
+        this.draggingComponents = false;
         this.draggingView = false;
         this.viewportClickCandidate = false;
         this.viewportMoved = false;
+
+        if (button == 0 && lastComponentRow() > 0 && isOverComponentTrack(mouseX, mouseY)) {
+            this.draggingComponents = true;
+            double thumbY = componentThumbY();
+            int drawnY = (int) Math.round(thumbY);
+            if (mouseY >= drawnY && mouseY < drawnY + PreviewLayout.COMPONENT_THUMB_HEIGHT) {
+                this.componentGrabOffset = mouseY - thumbY;
+            } else {
+                this.componentGrabOffset = PreviewLayout.COMPONENT_THUMB_HEIGHT / 2.0;
+                setComponentRowFromTrack(mouseY);
+            }
+            return PointerClaim.MATERIAL_TRACK;
+        }
 
         // E2（0.101.0）：材料格的 JEI 查询，照旧版 SlotItemVirtualJEI.onMouseClick——
         // 左键把该物品作为产出查配方、右键作为输入查用途，点击即消费。
@@ -746,6 +784,10 @@ public final class PreviewPanel {
      * {@code simulate -> button machine-info} followed by {@code execute -> button machine-info}.
      */
     public PointerClaim mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && this.draggingComponents) {
+            this.draggingComponents = false;
+            return PointerClaim.MATERIAL_TRACK;
+        }
         PreviewButton fired = null;
         for (PreviewButton candidate : this.buttons) {
             if (candidate.mouseReleased(mouseX, mouseY) && fired == null) {
@@ -798,6 +840,10 @@ public final class PreviewPanel {
      * clamped {@code yaw}, following the original's {@code WorldSceneRendererWidget} naming. Right drag pans.
      */
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0 && this.draggingComponents) {
+            setComponentRowFromTrack(mouseY);
+            return true;
+        }
         if (this.draggingLayer) {
             setLayerFromTrack(mouseY);
             return true;
@@ -832,13 +878,22 @@ public final class PreviewPanel {
      * scrollbar moved for a positive wheel delta.
      */
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (delta == 0) return false;
+        int last = lastComponentRow();
+        if (last > 0 && mouseX >= PreviewLayout.COMPONENTS_X
+                && mouseX < PreviewLayout.COMPONENTS_X + PreviewLayout.COMPONENTS_WIDTH
+                && mouseY >= PreviewLayout.COMPONENTS_Y
+                && mouseY < PreviewLayout.COMPONENTS_Y + PreviewLayout.COMPONENTS_HEIGHT) {
+            this.firstComponentRow = Mth.clamp(this.firstComponentRow + (delta > 0 ? -1 : 1), 0, last);
+            return true;
+        }
         if (overStatus(mouseX, mouseY) || overInfo(mouseX, mouseY)) return true;
         if (!isOverPreview(mouseX, mouseY)) {
             return false;
         }
         if (isOverModifierList(mouseX, mouseY)) {
-            int last = Math.max(0, this.modifierIngredients.size() - 6);
-            this.modifierScroll = Mth.clamp(this.modifierScroll + (delta > 0 ? -1 : 1), 0, last);
+            int lastModifier = Math.max(0, this.modifierIngredients.size() - 6);
+            this.modifierScroll = Mth.clamp(this.modifierScroll + (delta > 0 ? -1 : 1), 0, lastModifier);
             return true;
         }
         if (this.layerMode) {
@@ -943,6 +998,37 @@ public final class PreviewPanel {
                 && mouseY < PreviewLayout.LAYER_TRACK_Y + PreviewLayout.LAYER_TRACK_HEIGHT;
     }
 
+    private boolean isOverComponentTrack(double mouseX, double mouseY) {
+        return mouseX >= PreviewLayout.COMPONENT_TRACK_X
+                && mouseX < PreviewLayout.COMPONENT_TRACK_X + PreviewLayout.COMPONENT_TRACK_WIDTH
+                && mouseY >= PreviewLayout.COMPONENT_TRACK_Y
+                && mouseY < PreviewLayout.COMPONENT_TRACK_Y + PreviewLayout.COMPONENT_TRACK_HEIGHT;
+    }
+
+    private double componentThumbY() {
+        return PreviewLayout.COMPONENT_TRACK_Y
+                + (double) COMPONENT_THUMB_TRAVEL * this.firstComponentRow / lastComponentRow();
+    }
+
+    private void setComponentRowFromTrack(double mouseY) {
+        double progress = (mouseY - PreviewLayout.COMPONENT_TRACK_Y - this.componentGrabOffset) / COMPONENT_THUMB_TRAVEL;
+        this.firstComponentRow = (int) Math.round(Mth.clamp(progress, 0.0, 1.0) * lastComponentRow());
+    }
+
+    private void drawComponentThumb(GuiGraphics graphics, int originX, int originY, double mouseX, double mouseY) {
+        // JEI filters releases outside the recipe, so a drag can end without a release callback.
+        if (this.draggingComponents && GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(),
+                GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_RELEASE) {
+            this.draggingComponents = false;
+        }
+        int thumbY = (int) Math.round(componentThumbY());
+        boolean hovered = isOverComponentTrack(mouseX, mouseY)
+                && mouseY >= thumbY && mouseY < thumbY + PreviewLayout.COMPONENT_THUMB_HEIGHT;
+        PreviewAtlas.Sprite sprite = this.draggingComponents ? PreviewAtlas.COMPONENT_THUMB_PRESSED
+                : hovered ? PreviewAtlas.COMPONENT_THUMB_HOVERED : PreviewAtlas.COMPONENT_THUMB;
+        sprite.draw(graphics, originX + PreviewLayout.COMPONENT_TRACK_X, originY + thumbY);
+    }
+
     /** Maps a click or drag on the track to the nearest level, with the top of the track as the highest one. */
     private void setLayerFromTrack(double mouseY) {
         int last = this.preview.layers().size() - 1;
@@ -1011,7 +1097,7 @@ public final class PreviewPanel {
 
     /** The item under a panel-space position in the ingredient grid, or {@code null}. */
     public ItemStack componentAt(double mouseX, double mouseY) {
-        return StructurePreviews.componentAt(this.components, mouseX, mouseY);
+        return StructurePreviews.componentAt(componentWindow(), mouseX, mouseY);
     }
 
     /** The selected block item under a panel-space position, for the blueprint screen's item tooltip. */

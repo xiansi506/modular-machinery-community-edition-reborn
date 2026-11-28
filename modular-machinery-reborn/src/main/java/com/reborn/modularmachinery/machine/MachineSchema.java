@@ -60,6 +60,7 @@ import java.util.Set;
 public final class MachineSchema {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+    static final int MAX_SYNC_JSON_LENGTH = 1 << 20;
 
     /**
      * 本 loader 会读取的<strong>全部根字段</strong>，用于「未知字段」那条消息。
@@ -70,7 +71,7 @@ public final class MachineSchema {
      * 而本项目的作者没有脚本可用。
      */
     public static final List<String> KNOWN_ROOT_FIELDS = List.of(
-            "registryname", "localizedname", "parts", "failure-action", "requires-blueprint",
+            "registryname", "localizedname", "parts", "pattern", "mapping", "failure-action", "requires-blueprint",
             "max-parallelism", "internal-parallelism", "parallelizable", "modifiers", "multi-block-modifiers",
             "has-factory", "factory-only", "max-threads", "core-threads", "smart-interfaces",
             "dynamic-patterns",
@@ -152,7 +153,7 @@ public final class MachineSchema {
      */
     public static MachineDefinition read(JsonElement element, Object where, Map<String, List<String>> variables,
                                          boolean strict) {
-        JsonObject root = asObject(element, where);
+        JsonObject root = MachinePatternJson.normalize(asObject(element, where), where);
 
         String registryName = readRegistryName(root, where);
         ResourceLocation id = registryName.contains(":")
@@ -325,10 +326,10 @@ public final class MachineSchema {
         return definition.withSynchronizationSource(synchronizationSource(root, variables, definition));
     }
 
-    /** Preserve the whole author document, expanding only schema-owned elements and pinning adopted defaults. */
+    /** Synchronize the adopted coordinate structure, resolved elements and defaults. */
     public static JsonObject synchronizationSource(JsonObject root, Map<String, List<String>> variables,
                                                    MachineDefinition definition) {
-        JsonObject copy = root.deepCopy();
+        JsonObject copy = MachinePatternJson.normalize(root, definition.id()).deepCopy();
         expandSyncParts(copy.get("parts"), variables, definition.id());
         expandSyncParts(copy.get("modifiers"), variables, definition.id());
         if (copy.has("multi-block-modifiers")) for (JsonElement entry : copy.getAsJsonArray("multi-block-modifiers"))
@@ -343,7 +344,7 @@ public final class MachineSchema {
         copy.addProperty("max-threads", definition.maxThreads());
         copy.addProperty("has-factory", definition.hasFactory());
         copy.addProperty("color", String.format(java.util.Locale.ROOT, "%06X", definition.color()));
-        if (copy.toString().length() > (1 << 20))
+        if (copy.toString().length() > MAX_SYNC_JSON_LENGTH)
             throw new JsonParseException(definition.id() + " expanded synchronization JSON exceeds 1MiB characters");
         return copy;
     }

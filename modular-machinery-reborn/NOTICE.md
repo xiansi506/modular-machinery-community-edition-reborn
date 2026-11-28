@@ -39,6 +39,10 @@ JEI 灵气条的绘制和布局改编自 [gugu-utils](https://github.com/ParaPar
 完整许可和修改说明随包附在 `META-INF/licenses/gugu-utils-LICENSE.txt`
 及 `META-INF/NOTICE-gugu-utils.txt`，源码检视日期为 2026-10-27。
 
+## ModularMagic 魔力条（0.124.2）
+
+JEI 短魔力条使用上游的 `widgets.png`，在本项目中以 `mana_widgets.png` 原样收录。新版绘制移植 `ManaRenderer` 和 `LayoutMana` 的 5×63 尺寸、填充与蓝色渐变，并按配方基础总量计算填充比例。资源路径和 SHA-256 随包附在 `META-INF/NOTICE-mana-widgets.txt`。
+
 ## 第三方依赖
 
 本模组在运行时依赖（**不随本仓库分发**）：

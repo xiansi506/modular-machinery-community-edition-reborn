@@ -438,6 +438,8 @@ public final class MachineRecipeCategory implements IRecipeCategory<MachineRecip
 
         drawAuraCells(graphics, recipe, IOType.INPUT, measured.inputAura());
         drawAuraCells(graphics, recipe, IOType.OUTPUT, measured.outputAura());
+        drawManaCells(graphics, recipe, IOType.INPUT, measured.inputMana());
+        drawManaCells(graphics, recipe, IOType.OUTPUT, measured.outputMana());
 
         int revealed = revealedArrowWidth(recipe);
         if (revealed > 0) {
@@ -454,6 +456,15 @@ public final class MachineRecipeCategory implements IRecipeCategory<MachineRecip
             var cell = cells.get(i);
             new AuraBarDrawable((MagicRequirement) requirements.get(i), recipe.recipeTime())
                     .draw(graphics, cell.x(), cell.y() + AuraBarDrawable.PADDING_Y);
+        }
+    }
+
+    private static void drawManaCells(GuiGraphics graphics, MachineRecipe recipe, IOType side,
+                                      List<MachineRecipeLayout.Cell> cells) {
+        var requirements = MachineRecipeLayout.components(recipe, side, MachineRecipeLayout.Kind.MANA);
+        for (int i = 0; i < Math.min(requirements.size(), cells.size()); i++) {
+            var cell = cells.get(i);
+            new ManaBarDrawable((MagicRequirement) requirements.get(i), recipe.recipeTime()).draw(graphics, cell.x(), cell.y());
         }
     }
 
@@ -604,6 +615,8 @@ public final class MachineRecipeCategory implements IRecipeCategory<MachineRecip
         addGasCellTooltip(tooltip, recipe, measured, mouseX, mouseY);
         addAuraTooltip(tooltip, recipe, IOType.INPUT, measured.inputAura(), mouseX, mouseY);
         addAuraTooltip(tooltip, recipe, IOType.OUTPUT, measured.outputAura(), mouseX, mouseY);
+        addManaTooltip(tooltip, recipe, IOType.INPUT, measured.inputMana(), mouseX, mouseY);
+        addManaTooltip(tooltip, recipe, IOType.OUTPUT, measured.outputMana(), mouseX, mouseY);
     }
 
     private static void addAuraTooltip(ITooltipBuilder tooltip, MachineRecipe recipe, IOType side,
@@ -612,6 +625,15 @@ public final class MachineRecipeCategory implements IRecipeCategory<MachineRecip
         for (int i = 0; i < Math.min(requirements.size(), cells.size()); i++) {
             if (AuraBarDrawable.contains(cells.get(i), mouseX, mouseY))
                 AuraBarDrawable.addTooltip(tooltip, (MagicRequirement) requirements.get(i), recipe.recipeTime());
+        }
+    }
+
+    private static void addManaTooltip(ITooltipBuilder tooltip, MachineRecipe recipe, IOType side,
+                                       List<MachineRecipeLayout.Cell> cells, double mouseX, double mouseY) {
+        var requirements = MachineRecipeLayout.components(recipe, side, MachineRecipeLayout.Kind.MANA);
+        for (int i = 0; i < Math.min(requirements.size(), cells.size()); i++) {
+            if (ManaBarDrawable.contains(cells.get(i), mouseX, mouseY))
+                ManaBarDrawable.addTooltip(tooltip, (MagicRequirement) requirements.get(i), recipe.recipeTime());
         }
     }
 

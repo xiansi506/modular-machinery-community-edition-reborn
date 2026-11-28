@@ -264,6 +264,7 @@ public final class StructurePreviewCategory implements IRecipeCategory<MachineDe
             // "claimed the viewport", and the viewport covers the strip.
             if (input.isSimulate()) {
                 PreviewPanel.PointerClaim claim = this.panel.mousePressed(mouseX, mouseY, button);
+                if (claim == PreviewPanel.PointerClaim.MATERIAL_TRACK) this.sync.run();
                 logInput("simulate", mouseX, mouseY, button, claim);
                 return claim.claimed();
             }
@@ -279,12 +280,16 @@ public final class StructurePreviewCategory implements IRecipeCategory<MachineDe
             if (key.getType() != InputConstants.Type.MOUSE) {
                 return false;
             }
-            return this.panel.mouseDragged(mouseX, mouseY, key.getValue(), dragX, dragY);
+            boolean handled = this.panel.mouseDragged(mouseX, mouseY, key.getValue(), dragX, dragY);
+            if (handled) this.sync.run();
+            return handled;
         }
 
         @Override
         public boolean handleMouseScrolled(double mouseX, double mouseY, double scrollDelta) {
-            return this.panel.mouseScrolled(mouseX, mouseY, scrollDelta);
+            boolean handled = this.panel.mouseScrolled(mouseX, mouseY, scrollDelta);
+            if (handled && mouseY >= PreviewLayout.COMPONENTS_Y) this.sync.run();
+            return handled;
         }
     }
 

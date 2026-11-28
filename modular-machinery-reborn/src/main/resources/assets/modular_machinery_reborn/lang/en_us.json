@@ -427,6 +427,7 @@
   "craftcheck.failure.magic.input": "Magic resource missing, wrong type or below minimum",
   "craftcheck.failure.magic.output": "Magic output hatch or orb missing, or resource limit exceeded",
   "tooltip.modular_machinery_reborn.aura.total": "Total Aura: %s",
+  "tooltip.modular_machinery_reborn.mana.scale": "Full scale: %s Mana (display only)",
   "tooltip.modular_machinery_reborn.aura.scale": "Full scale: %s Aura (display only)",
   "tooltip.modular_machinery_reborn.aura.overflow": "Amount exceeds the bar scale; see the exact total above.",
   "block.modular_machinery_reborn.compressed_air_input_hatch": "Compressed Air Input Hatch",

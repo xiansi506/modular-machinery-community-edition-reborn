@@ -276,7 +276,7 @@ public final class MachineDirectory {
      * Every machine and variable file in the directory, keyed like a data pack entry so the loader can treat
      * both sources uniformly. Variable sets keep their {@code variables/} path and {@code .var} suffix.
      *
-     * <p>Files that name a machine but carry no {@code parts} are <b>controller claims</b>: they exist so the
+     * <p>Files that name a machine without a structure are <b>controller claims</b>: they exist so the
      * block can be registered at startup, while the definition itself lives in a data pack and stays
      * reloadable. They are left out here so the loader does not try to read them as definitions.
      */
@@ -335,7 +335,7 @@ public final class MachineDirectory {
     }
 
     /**
-     * True when a file names a machine but carries no {@code parts}, i.e. it only claims a controller.
+     * True when a file names a machine without defining a structure.
      * Either spelling of the machine name counts — see {@link #declaredRegistryName} (X6).
      */
     private static boolean isControllerClaim(ResourceLocation id, JsonElement json) {
@@ -343,6 +343,7 @@ public final class MachineDirectory {
             return false;
         }
         JsonObject object = json.getAsJsonObject();
-        return (object.has("registryname") || object.has("registryName")) && !object.has("parts");
+        return (object.has("registryname") || object.has("registryName"))
+                && !object.has("parts") && !MachinePatternJson.isPresent(object);
     }
 }

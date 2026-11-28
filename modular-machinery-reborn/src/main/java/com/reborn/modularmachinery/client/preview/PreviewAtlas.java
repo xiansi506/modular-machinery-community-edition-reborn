@@ -103,6 +103,9 @@ public final class PreviewAtlas {
 
     /** The 18×18 slot {@code IngredientList} drew for every item and fluid ({@code :60}, {@code :72}). */
     public static final Sprite INGREDIENT_SLOT = new Sprite(184, 194, 18, 18);
+    static final Sprite COMPONENT_THUMB = new Sprite(184, 143, PreviewLayout.COMPONENT_TRACK_WIDTH, PreviewLayout.COMPONENT_THUMB_HEIGHT);
+    static final Sprite COMPONENT_THUMB_HOVERED = new Sprite(194, 143, PreviewLayout.COMPONENT_TRACK_WIDTH, PreviewLayout.COMPONENT_THUMB_HEIGHT);
+    static final Sprite COMPONENT_THUMB_PRESSED = new Sprite(204, 143, PreviewLayout.COMPONENT_TRACK_WIDTH, PreviewLayout.COMPONENT_THUMB_HEIGHT);
 
     private PreviewAtlas() {
     }

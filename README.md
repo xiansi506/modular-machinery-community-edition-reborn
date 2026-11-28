@@ -1,6 +1,6 @@
 # Modular Machinery: Community Edition Reborn（MMCER）
 
-为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **0.124.0**，通信协议 **14**。
+为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **0.125.0**，通信协议 **14**。
 
 用 JSON 或 KubeJS 定义机器结构与加工配方，组合仓口、并行、工厂线程和升级系统，构建自己的工业流程。模组不内置机器和机器加工配方，仓库提供可选示例。
 
@@ -8,6 +8,8 @@
 
 | 功能 | 用法与入口 |
 |---|---|
+| **字符结构写法** | `pattern` 按层排布方块，`mapping` 定义各字符。也可使用坐标格式 `parts`。[机器 JSON 教程](modular-machinery-reborn/docs/使用说明.md#字符结构写法) |
+| **JEI 结构与资源预览** | 结构材料表支持滚轮和滑块。植物魔法需求显示蓝色短魔力条。[结构预览](modular-machinery-reborn/docs/进阶/结构预览.md) · [魔法资源](modular-machinery-reborn/docs/联动/魔法资源.md) |
 | **控制器配方锁定** | 普通和工厂控制器都可选定下一批要加工的配方，或切回自动选择。[使用说明](modular-machinery-reborn/docs/使用说明.md#六并行工厂与配方锁定) |
 | **独立配方编辑器物品** | 创造栏取得，右键打开；对控制器使用可带入机器。简易面板支持输入／输出材料格、名称搜索、JEI 拖入、数量滚轮、秒数和 FE/t；高级表单、NBT、原文与 JSON／KubeJS 导出保留。[中文](modular-machinery-reborn/docs/可视化配方编辑器.md) · [English](modular-machinery-reborn/docs/en/Visual-recipe-editor.md) |
 | **结构构造工具** | 逐块／两点框选、撤销恢复、材料和 NBT 筛选，导出完整机器定义。选块操作保持原样，仅简化导出面板。[中文](modular-machinery-reborn/docs/建造选择工具.md) · [English](modular-machinery-reborn/docs/en/Construct-tool.md) |
@@ -22,6 +24,7 @@
 |---|---|
 | 安装、目录和重载 | [安装与重载](modular-machinery-reborn/docs/安装与重载.md) |
 | 创建第一台机器 | [使用说明](modular-machinery-reborn/docs/使用说明.md) · [完整入门示例](modular-machinery-reborn/examples/docs-quickstart/README.md) |
+| 查看多方块材料 | [结构预览与材料表](modular-machinery-reborn/docs/进阶/结构预览.md) |
 | 编写 JSON／KubeJS 配方 | [配方指南](modular-machinery-reborn/docs/KJS-配方指南.md) |
 | 升级与使用边界 | **[注意事项与限制](modular-machinery-reborn/docs/已知限制.md)** |
 | 进阶与联动资料 | [全部教程](modular-machinery-reborn/docs/README.md) · [English](modular-machinery-reborn/docs/en/README.md) |

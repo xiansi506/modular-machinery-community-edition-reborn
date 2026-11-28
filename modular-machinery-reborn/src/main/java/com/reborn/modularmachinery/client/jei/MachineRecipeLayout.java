@@ -66,6 +66,8 @@ final class MachineRecipeLayout {
     enum Kind {
         /** {@code RecipeLayoutPart.Energy#getComponentHorizontalSortingOrder}. */
         ENERGY(1000),
+        /** ModularMagic's short mana gauge. */
+        MANA(900),
         /** gugu-utils' independent Aura column. */
         AURA(200),
         /** {@code RecipeLayoutPart.FluidTank#getComponentHorizontalSortingOrder}. */
@@ -85,6 +87,7 @@ final class MachineRecipeLayout {
     }
 
     private final List<Cell> inputEnergy;
+    private final List<Cell> inputMana;
     private final List<Cell> inputFluids;
     private final List<Cell> inputAura;
     private final List<Cell> inputItems;
@@ -92,15 +95,18 @@ final class MachineRecipeLayout {
     private final List<Cell> outputFluids;
     private final List<Cell> outputAura;
     private final List<Cell> outputEnergy;
+    private final List<Cell> outputMana;
     private final int width;
     private final int height;
     private final int arrowX;
     private final int arrowY;
 
-    private MachineRecipeLayout(List<Cell> inputEnergy, List<Cell> inputAura, List<Cell> inputFluids, List<Cell> inputItems,
-                                List<Cell> outputItems, List<Cell> outputFluids, List<Cell> outputAura, List<Cell> outputEnergy,
+    private MachineRecipeLayout(List<Cell> inputEnergy, List<Cell> inputMana, List<Cell> inputAura, List<Cell> inputFluids,
+                                List<Cell> inputItems, List<Cell> outputItems, List<Cell> outputFluids,
+                                List<Cell> outputAura, List<Cell> outputMana, List<Cell> outputEnergy,
                                 int width, int height, int arrowX, int arrowY) {
         this.inputEnergy = List.copyOf(inputEnergy);
+        this.inputMana = List.copyOf(inputMana);
         this.inputFluids = List.copyOf(inputFluids);
         this.inputAura = List.copyOf(inputAura);
         this.inputItems = List.copyOf(inputItems);
@@ -108,6 +114,7 @@ final class MachineRecipeLayout {
         this.outputFluids = List.copyOf(outputFluids);
         this.outputAura = List.copyOf(outputAura);
         this.outputEnergy = List.copyOf(outputEnergy);
+        this.outputMana = List.copyOf(outputMana);
         this.width = width;
         this.height = height;
         this.arrowX = arrowX;
@@ -124,6 +131,8 @@ final class MachineRecipeLayout {
 
     List<Cell> inputAura() { return this.inputAura; }
     List<Cell> outputAura() { return this.outputAura; }
+    List<Cell> inputMana() { return this.inputMana; }
+    List<Cell> outputMana() { return this.outputMana; }
 
     List<Cell> inputItems() {
         return this.inputItems;
@@ -167,6 +176,7 @@ final class MachineRecipeLayout {
      */
     static MachineRecipeLayout measure(List<MachineRecipe> recipes, Font font) {
         List<Cell> inputEnergy = new ArrayList<>();
+        List<Cell> inputMana = new ArrayList<>();
         List<Cell> inputFluids = new ArrayList<>();
         List<Cell> inputAura = new ArrayList<>();
         List<Cell> inputItems = new ArrayList<>();
@@ -174,11 +184,13 @@ final class MachineRecipeLayout {
         List<Cell> outputFluids = new ArrayList<>();
         List<Cell> outputAura = new ArrayList<>();
         List<Cell> outputEnergy = new ArrayList<>();
+        List<Cell> outputMana = new ArrayList<>();
 
         // The original tracked highestY across both sides in one variable, and the arrow's y depends on it.
         int[] highestY = {0};
         int offsetX = MARGIN;
         offsetX = place(Kind.ENERGY, maxCount(recipes, IOType.INPUT, Kind.ENERGY), offsetX, inputEnergy, highestY);
+        offsetX = place(Kind.MANA, maxCount(recipes, IOType.INPUT, Kind.MANA), offsetX, inputMana, highestY);
         offsetX = place(Kind.AURA, maxCount(recipes, IOType.INPUT, Kind.AURA), offsetX, inputAura, highestY);
         offsetX = place(Kind.FLUID, maxCount(recipes, IOType.INPUT, Kind.FLUID), offsetX, inputFluids, highestY);
         offsetX = place(Kind.ITEM, maxCount(recipes, IOType.INPUT, Kind.ITEM), offsetX, inputItems, highestY);
@@ -191,6 +203,7 @@ final class MachineRecipeLayout {
         offsetX = place(Kind.ITEM, maxCount(recipes, IOType.OUTPUT, Kind.ITEM), offsetX, outputItems, highestY);
         offsetX = place(Kind.FLUID, maxCount(recipes, IOType.OUTPUT, Kind.FLUID), offsetX, outputFluids, highestY);
         offsetX = place(Kind.AURA, maxCount(recipes, IOType.OUTPUT, Kind.AURA), offsetX, outputAura, highestY);
+        offsetX = place(Kind.MANA, maxCount(recipes, IOType.OUTPUT, Kind.MANA), offsetX, outputMana, highestY);
         offsetX = place(Kind.ENERGY, maxCount(recipes, IOType.OUTPUT, Kind.ENERGY), offsetX, outputEnergy, highestY);
 
         // offsetProcessArrow = new Point(tempArrowOffsetX, highestY / 2 / 2)
@@ -219,8 +232,8 @@ final class MachineRecipeLayout {
         int height = highestY[0] + longestTooltip;
         // A machine with no recipes still gets a category — the original did that too — and JEI must not be
         // handed a zero-sized drawable. The band alone is 34 wide (4 + 4 + 22 + 4) and empty otherwise.
-        return new MachineRecipeLayout(inputEnergy, inputAura, inputFluids, inputItems, outputItems, outputFluids,
-                outputAura, outputEnergy, Math.max(1, width), Math.max(1, height), arrowX, arrowY);
+        return new MachineRecipeLayout(inputEnergy, inputMana, inputAura, inputFluids, inputItems, outputItems,
+                outputFluids, outputAura, outputMana, outputEnergy, Math.max(1, width), Math.max(1, height), arrowX, arrowY);
     }
 
     /**
@@ -231,10 +244,19 @@ final class MachineRecipeLayout {
         if (amount <= 0) {
             return startX;
         }
-        int height = kind == Kind.AURA ? AuraBarDrawable.PART_HEIGHT : kind == Kind.ENERGY ? ENERGY_PART_HEIGHT : CELL;
-        int width = kind == Kind.AURA ? AuraBarDrawable.WIDTH : CELL;
-        int gapX = kind == Kind.AURA ? AuraBarDrawable.GAP_X : 0;
-        int gapY = kind == Kind.AURA ? AuraBarDrawable.GAP_Y : 0;
+        int height = switch (kind) {
+            case AURA -> AuraBarDrawable.PART_HEIGHT;
+            case MANA -> ManaBarDrawable.HEIGHT;
+            case ENERGY -> ENERGY_PART_HEIGHT;
+            default -> CELL;
+        };
+        int width = switch (kind) {
+            case AURA -> AuraBarDrawable.WIDTH;
+            case MANA -> ManaBarDrawable.WIDTH;
+            default -> CELL;
+        };
+        int gapX = kind == Kind.AURA ? AuraBarDrawable.GAP_X : kind == Kind.MANA ? ManaBarDrawable.GAP : 0;
+        int gapY = kind == Kind.AURA ? AuraBarDrawable.GAP_Y : kind == Kind.MANA ? ManaBarDrawable.GAP : 0;
         int perRow = maxHorizontalCount(kind, amount);
         int offsetX = startX;
         int partOffsetX = startX;
@@ -242,7 +264,6 @@ final class MachineRecipeLayout {
         int partOffsetY = 0;
         for (int i = 0; i < amount; i++) {
             if (i > 0 && i % perRow == 0) {
-                // The Aura column keeps its source's 4px vertical gap.
                 partOffsetY += height + gapY;
                 partOffsetX = originalOffsetX;
             }
@@ -265,7 +286,7 @@ final class MachineRecipeLayout {
             return 1;
         }
         return switch (kind) {
-            case ENERGY -> 1;
+            case ENERGY, MANA -> 1;
             case AURA -> 2;
             // FluidTank/GasTank: Math.max((int) Math.ceil(partAmount / 4.0), 1)
             case FLUID -> Math.max((int) Math.ceil((double) amount / 4.0), 1);
@@ -345,6 +366,7 @@ final class MachineRecipeLayout {
      * 「物品」也因此从默认桶变成一个**明确**的答案。
      */
     private static Kind kindOf(MachineRequirement requirement) {
+        if (ManaBarDrawable.supports(requirement)) return Kind.MANA;
         if (AuraBarDrawable.supports(requirement)) return Kind.AURA;
         if (requirement instanceof EnergyRequirement) {
             return Kind.ENERGY;

@@ -1,10 +1,11 @@
 # English documentation
 
-**MMCER 0.124.0 · Minecraft 1.20.1 / Forge / Java 17 · protocol 14**
+**MMCER 0.125.0 · Minecraft 1.20.1 / Forge / Java 17 · protocol 14**
 
 | Guide | Topic |
 |---|---|
 | [Introduction](Introduction.md) | Features, integrations and boundaries |
+| [Character patterns](Introduction.md#character-patterns-for-machine-json) | Define a machine layout by layer and map characters to blocks |
 | [Structure tool](Construct-tool.md) | Existing selection controls and simplified exports |
 | [Recipe Editor](Visual-recipe-editor.md) | Standalone item, simple canvas, JEI and advanced forms |
 | [Controller recipe lock](Introduction.md#usage-and-validation) | Select a recipe, check waiting reasons or restore automatic dispatch |

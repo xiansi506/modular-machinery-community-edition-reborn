@@ -1,13 +1,14 @@
 # Modular Machinery: Community Edition Reborn（MMCER）
 
-**Minecraft 1.20.1 / Forge / Java 17 · 0.124.0 · 协议 14**
+**Minecraft 1.20.1 / Forge / Java 17 · 0.125.0 · 协议 14**
 
 自定义多方块机械框架，支持结构、配方、并行、工厂线程、升级和资源联动。[项目主页与联动清单](../README.md) · [中文简介](docs/简介.md) · [English](docs/en/Introduction.md)。
 
 | 内容 | 入口 |
 |---|---|
 | 安装与重载 | [安装说明](docs/安装与重载.md) |
-| 创建机器 | [使用说明](docs/使用说明.md) · [入门示例](examples/docs-quickstart/README.md) |
+| 创建机器 | [使用说明](docs/使用说明.md) · [字符结构写法](docs/使用说明.md#字符结构写法) · [入门示例](examples/docs-quickstart/README.md) |
+| 查看多方块材料 | [JEI 与蓝图预览的滚动材料表](docs/进阶/结构预览.md) |
 | JSON／KubeJS 配方 | [配方指南](docs/KJS-配方指南.md) |
 | **控制器配方锁定** | [选定配方、查看等待原因和恢复自动](docs/使用说明.md#六并行工厂与配方锁定) |
 | **独立配方编辑器物品** | [简易材料格、JEI 拖入、数量滚轮与高级编辑](docs/可视化配方编辑器.md) |

@@ -427,6 +427,7 @@
   "craftcheck.failure.magic.input": "魔法资源不足、类型不符或未达到下限",
   "craftcheck.failure.magic.output": "缺少魔法输出仓、宝珠或超过资源上限",
   "tooltip.modular_machinery_reborn.aura.total": "总灵气量：%s",
+  "tooltip.modular_machinery_reborn.mana.scale": "满格刻度：%s 魔力（仅用于显示）",
   "tooltip.modular_machinery_reborn.aura.scale": "满格刻度：%s 灵气（仅用于显示）",
   "tooltip.modular_machinery_reborn.aura.overflow": "总量超出条形刻度，请以上方精确数值为准。",
   "block.modular_machinery_reborn.compressed_air_input_hatch": "压缩空气输入仓",

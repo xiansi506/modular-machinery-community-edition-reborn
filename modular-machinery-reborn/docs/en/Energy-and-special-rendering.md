@@ -1,10 +1,10 @@
 > **Current safety behavior:** Since 0.121.84, direct recipe writes require candidate permissions and reliable recovery contracts; automatic energy push also requires a known local source and a destination receipt. Unknown targets are refused before debit. External devices can still actively charge/extract through hatch FE/long APIs; the Flux Networks/Draconic Evolution public bridges remain. [Verification](../归档/开发记录/已完成-2026-11-06/修复记录-剩余G3-0.121.85-2026-11-05.md). Offline validation only; no game deployment.
 
-# Long energy, gas sprites and model materials (0.118.6)
+# Long energy, gas sprites and model materials
 
 0.118.4 preserves JSON long energy integers through settlement, removes the premature quarter-long cap, and saturates only the final draw at `Long.MAX_VALUE`. Modifier coefficients retain their existing float aggregation semantics. JavaScript Number precision and ordinary Forge Energy int transfer limits still apply; see the [bilingual patch notes](../归档/版本记录/修复记录-0.118.4.md).
 
-These features have passed offline checks and a production build. In-game acceptance is pending. Update clients and servers together to current protocol **13**. Back up the world before upgrading; energy values above the int range cannot be restored faithfully by older versions.
+For **MMCER 0.125.0**, protocol **14**. These features have passed offline checks and a production build. In-game acceptance is pending. Use the same version on clients and servers. Back up the world before upgrading. Older versions may lose part of a stored energy value above the int range.
 
 ## Energy hatches
 

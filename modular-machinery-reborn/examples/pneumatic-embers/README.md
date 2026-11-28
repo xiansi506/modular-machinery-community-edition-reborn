@@ -1,6 +1,6 @@
 # 气动工艺与余烬教学包
 
-适用 Reborn 0.119.0 / Minecraft 1.20.1 / Forge，协议 9。两个示例可独立安装：
+适用 **MMCER 0.125.0 / Minecraft 1.20.1 / Forge**，协议 **14**。两个示例可独立安装。
 
 - `pneumatic-datapack/`：需要 PneumaticCraft: Repressurized 6.0.23 及依赖。包含一次性耗气的圆石→石头，以及持续耗气的石头→平滑石。
 - `embers-datapack/`：需要 RCXcrafter 的 Embers Rekindled 1.20.1-1.4.7 及依赖。圆石→石头消耗 100.5 Ember。

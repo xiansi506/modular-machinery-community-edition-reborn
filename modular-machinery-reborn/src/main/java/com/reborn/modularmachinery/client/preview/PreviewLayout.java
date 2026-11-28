@@ -58,6 +58,11 @@ public final class PreviewLayout {
     public static final int COMPONENTS_PER_ROW = 9;
     /** Slots that fit in the 174×36 grid: two rows of nine. */
     public static final int COMPONENT_CAPACITY = COMPONENTS_PER_ROW * (COMPONENTS_HEIGHT / COMPONENT_SLOT_SIZE);
+    static final int COMPONENT_TRACK_WIDTH = 8;
+    static final int COMPONENT_TRACK_X = COMPONENTS_X + COMPONENTS_WIDTH - COMPONENT_TRACK_WIDTH - 1;
+    static final int COMPONENT_TRACK_Y = COMPONENTS_Y + 1;
+    static final int COMPONENT_TRACK_HEIGHT = COMPONENTS_HEIGHT - 2;
+    static final int COMPONENT_THUMB_HEIGHT = 13;
     /**
      * Inset of an item inside its 18px slot, which is where the original's {@code SlotVirtual} drew it
      * ({@code rx += 1; ry += 1}).

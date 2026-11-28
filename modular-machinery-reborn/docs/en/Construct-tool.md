@@ -2,7 +2,7 @@
 
 # Structure authoring tool
 
-For **0.121.62 / Minecraft 1.20.1 / Forge**, protocol **13**. Update both peers. Creative mode and permission level 2 are required.
+For **MMCER 0.125.0 / Minecraft 1.20.1 / Forge**, protocol **14**. Update both peers. Creative mode and permission level 2 are required.
 
 ## Workflow
 
@@ -36,6 +36,8 @@ All files go to the server instance's `config/modular_machinery_reborn/exports/`
 - KubeJS: copy the generated `.js` into `kubejs/server_scripts/`, install KubeJS and reload. Generating the file does not require KubeJS. Install either the JSON or equivalent script to avoid duplicate IDs.
 
 The complete definition is checked with the production parser; generated scripts use the existing `.field("parts", ...)` API. New dedicated controller registration still requires a restart. Processing recipes remain separate.
+
+The tool exports the fixed structure as coordinate-based `parts`. To edit it as a character layout, replace `parts` with `pattern` and `mapping`. [Character patterns](Introduction.md#character-patterns-for-machine-json)
 
 Saving checks the current session and world again. A stale preview, unreadable chunk, controller beyond 64 blocks or disk failure preserves the selection. Successful writes clear it; undo can restore it. Previews are paged at 8000 UTF-16 code units and complete exports are limited to approximately 4M code units.
 
