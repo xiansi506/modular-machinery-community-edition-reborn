@@ -1,0 +1,8 @@
+{
+  "parent": "modular_machinery_reborn:block/overlay_all",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "bg_all": "modular_machinery_reborn:block/blockcasing_plain",
+    "ov_all": "modular_machinery_reborn:block/me_lightning_input_hatch_extreme"
+  }
+}

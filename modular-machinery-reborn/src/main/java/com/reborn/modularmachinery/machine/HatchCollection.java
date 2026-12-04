@@ -1,11 +1,17 @@
 package com.reborn.modularmachinery.machine;
 
+import com.reborn.modularmachinery.block.EnvironmentSensorBlock;
+import com.reborn.modularmachinery.energy.LightningTier;
+import com.reborn.modularmachinery.recipe.IOType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * The hatches belonging to one formed machine, bucketed by family and direction.
@@ -36,7 +42,7 @@ public final class HatchCollection {
             List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
             List.of(), List.of(), List.of(), List.of(),
             List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
-            () -> SmartInterfaceValueSource.NONE, () -> null);
+            List.of(), List.of(), () -> SmartInterfaceValueSource.NONE, () -> null);
 
     /**
      * 「这个端口没有标签」的哨兵值。
@@ -74,6 +80,34 @@ public final class HatchCollection {
      */
     private final List<Object> gasInputs;
     private final List<Object> gasOutputs;
+
+    private final List<EnvironmentSensor> environmentSensors;
+    private final List<LightningPort> lightningPorts;
+
+    private record LightningPort(LightningTier tier, IOType io, IEnergyStorage storage,
+                                 @javax.annotation.Nullable String tag, BooleanSupplier available) {}
+
+    public List<IEnergyStorage> lightningStorage(IOType io, LightningTier tier) {
+        return lightningPorts.stream()
+                .filter(port -> port.io() == io && port.tier() == tier && port.available().getAsBoolean())
+                .map(LightningPort::storage)
+                .toList();
+    }
+
+    /** A shared read-only port. Recheck presence because a structure's cached ports can outlive a block update. */
+    public record EnvironmentSensor(Level level, BlockPos pos, @javax.annotation.Nullable String tag) {
+        public EnvironmentSensor {
+            pos = pos.immutable();
+        }
+
+        public boolean isPresent() {
+            return level.hasChunkAt(pos) && level.getBlockState(pos).getBlock() instanceof EnvironmentSensorBlock;
+        }
+    }
+
+    public List<EnvironmentSensor> environmentSensors() {
+        return environmentSensors;
+    }
 
     /**
      * 每个端口来自哪个打了标签的结构位置，与上面六个桶<strong>逐个对应</strong>。
@@ -145,6 +179,8 @@ public final class HatchCollection {
                             List<Integer> fluidInputGroups, List<Integer> fluidOutputGroups,
                             List<Integer> energyInputGroups, List<Integer> energyOutputGroups,
                             List<Integer> gasInputGroups, List<Integer> gasOutputGroups,
+                            List<EnvironmentSensor> environmentSensors,
+                            List<LightningPort> lightningPorts,
                             java.util.function.Supplier<SmartInterfaceValueSource> smartInterfaces,
                             java.util.function.Supplier<MachineDefinition> machine) {
         this.itemInputs = List.copyOf(itemInputs);
@@ -155,6 +191,8 @@ public final class HatchCollection {
         this.energyOutputs = List.copyOf(energyOutputs);
         this.gasInputs = List.copyOf(gasInputs);
         this.gasOutputs = List.copyOf(gasOutputs);
+        this.environmentSensors = List.copyOf(environmentSensors);
+        this.lightningPorts = List.copyOf(lightningPorts);
         // 断言而不是信任：一个长度不匹配的标签列表会让「端口 i 的标签」整体错位，
         // 而错位是静默的——它只会让某个需求读到另一个部件的端口。与其在世界里查，不如在这里就炸。
         this.itemInputTags = checkedTags(itemInputTags, this.itemInputs.size(), "itemInputs");
@@ -218,7 +256,10 @@ public final class HatchCollection {
                 gasInputs.stream().map(transaction::opaque).toList(), gasOutputs.stream().map(transaction::opaque).toList(),
                 itemInputTags, itemOutputTags, fluidInputTags, fluidOutputTags, energyInputTags, energyOutputTags,
                 gasInputTags, gasOutputTags, itemInputGroups, itemOutputGroups, fluidInputGroups, fluidOutputGroups,
-                energyInputGroups, energyOutputGroups, gasInputGroups, gasOutputGroups, smartInterfaces, machine).withMagic(magic.stream().map(e -> new MagicEntry(e.port().transactionView(transaction), e.tag())).toList()).withTransactionFlag(true).copyIsolatedGroups(this);
+                energyInputGroups, energyOutputGroups, gasInputGroups, gasOutputGroups, environmentSensors,
+                lightningPorts.stream().map(port -> new LightningPort(port.tier(), port.io(),
+                        transaction.energy(port.storage()), port.tag(), port.available())).toList(),
+                smartInterfaces, machine).withMagic(magic.stream().map(e -> new MagicEntry(e.port().transactionView(transaction), e.tag())).toList()).withTransactionFlag(true).copyIsolatedGroups(this);
     }
 
     private static List<String> checkedTags(List<String> tags, int ports, String bucket) {
@@ -328,6 +369,8 @@ public final class HatchCollection {
                 filterGroups(this.energyOutputTags, this.energyOutputGroups, wanted),
                 filterGroups(this.gasInputTags, this.gasInputGroups, wanted),
                 filterGroups(this.gasOutputTags, this.gasOutputGroups, wanted),
+                this.environmentSensors.stream().filter(sensor -> wanted.equals(sensor.tag())).toList(),
+                this.lightningPorts.stream().filter(port -> wanted.equals(port.tag())).toList(),
                 this.smartInterfaces,
                 this.machine).withMagic(magic.stream().filter(e -> wanted.equals(e.tag())).toList()).withTransactionFlag(transactional).copyIsolatedGroups(this);
     }
@@ -373,6 +416,8 @@ public final class HatchCollection {
                 filterByGroup(this.energyOutputGroups, this.energyOutputGroups, groupId),
                 filterByGroup(this.gasInputGroups, this.gasInputGroups, groupId),
                 filterByGroup(this.gasOutputGroups, this.gasOutputGroups, groupId),
+                this.environmentSensors,
+                this.lightningPorts,
                 this.smartInterfaces,
                 this.machine).withMagic(magic).withTransactionFlag(transactional).copyIsolatedGroups(this);
     }
@@ -517,13 +562,15 @@ public final class HatchCollection {
     public boolean isEmpty() {
         return this.itemInputs.isEmpty() && this.itemOutputs.isEmpty() && this.fluidInputs.isEmpty()
                 && this.fluidOutputs.isEmpty() && this.energyInputs.isEmpty() && this.energyOutputs.isEmpty()
-                && this.gasInputs.isEmpty() && this.gasOutputs.isEmpty() && this.magic.isEmpty();
+                && this.gasInputs.isEmpty() && this.gasOutputs.isEmpty() && this.magic.isEmpty()
+                && this.environmentSensors.isEmpty() && this.lightningPorts.isEmpty();
     }
 
     public int hatchCount() {
         return this.itemInputs.size() + this.itemOutputs.size() + this.fluidInputs.size()
                 + this.fluidOutputs.size() + this.energyInputs.size() + this.energyOutputs.size()
-                + this.gasInputs.size() + this.gasOutputs.size() + this.magic.size();
+                + this.gasInputs.size() + this.gasOutputs.size() + this.magic.size() + this.environmentSensors.size()
+                + this.lightningPorts.size();
     }
 
     /** Total FE currently held by the structure's energy input hatches. */
@@ -560,6 +607,21 @@ public final class HatchCollection {
         private final List<MagicEntry> magic = new ArrayList<>();
         public Builder addMagicPort(com.reborn.modularmachinery.magic.MagicPort port, String tag) {
             magic.add(new MagicEntry(port, tag == null || tag.isEmpty() ? UNTAGGED : tag)); return this;
+        }
+
+        private final List<EnvironmentSensor> environmentSensors = new ArrayList<>();
+
+        public Builder addEnvironmentSensor(Level level, BlockPos pos, @javax.annotation.Nullable String tag) {
+            environmentSensors.add(new EnvironmentSensor(level, pos, tag));
+            return this;
+        }
+
+        private final List<LightningPort> lightningPorts = new ArrayList<>();
+
+        public Builder addLightningPort(LightningTier tier, IOType io, IEnergyStorage storage,
+                                        @javax.annotation.Nullable String tag, BooleanSupplier available) {
+            lightningPorts.add(new LightningPort(tier, io, storage, tag, available));
+            return this;
         }
 
         private final List<IItemHandler> itemInputs = new ArrayList<>();
@@ -785,7 +847,8 @@ public final class HatchCollection {
                     this.energyInputTags, this.energyOutputTags, this.gasInputTags, this.gasOutputTags,
                     this.itemInputGroups, this.itemOutputGroups, this.fluidInputGroups, this.fluidOutputGroups,
                     this.energyInputGroups, this.energyOutputGroups, this.gasInputGroups, this.gasOutputGroups,
-                    () -> this.smartInterfaces, this.machine).withMagic(this.magic).withIsolatedGroups(this.isolatedGroups);
+                    this.environmentSensors, this.lightningPorts, () -> this.smartInterfaces, this.machine)
+                    .withMagic(this.magic).withIsolatedGroups(this.isolatedGroups);
         }
     }
 }

@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "ae2"
+    },
+    {
+      "type": "forge:mod_loaded",
+      "modid": "ae2lt"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "modular_machinery_reborn:blockcasing_plain"
+    },
+    {
+      "item": "ae2:export_bus"
+    },
+    {
+      "item": "ae2lt:overload_alloy"
+    },
+    {
+      "item": "ae2lt:overload_processor"
+    }
+  ],
+  "result": {
+    "item": "modular_machinery_reborn:me_lightning_output_hatch_extreme"
+  }
+}

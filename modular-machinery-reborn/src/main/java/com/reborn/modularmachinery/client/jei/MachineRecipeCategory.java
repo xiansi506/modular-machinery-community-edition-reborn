@@ -4,10 +4,12 @@ import com.reborn.modularmachinery.block.ModBlocks;
 import com.reborn.modularmachinery.machine.MachineDefinition;
 import com.reborn.modularmachinery.magic.MagicRequirement;
 import com.reborn.modularmachinery.recipe.CatalystRequirement;
+import com.reborn.modularmachinery.recipe.EnvironmentRequirement;
 import com.reborn.modularmachinery.recipe.FluidRequirement;
 import com.reborn.modularmachinery.recipe.IOType;
 import com.reborn.modularmachinery.recipe.IngredientArrayRequirement;
 import com.reborn.modularmachinery.recipe.ItemRequirement;
+import com.reborn.modularmachinery.recipe.LightningRequirement;
 import com.reborn.modularmachinery.recipe.MachineRecipe;
 import com.reborn.modularmachinery.recipe.MachineRequirement;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -33,6 +35,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 
@@ -440,6 +443,7 @@ public final class MachineRecipeCategory implements IRecipeCategory<MachineRecip
         drawAuraCells(graphics, recipe, IOType.OUTPUT, measured.outputAura());
         drawManaCells(graphics, recipe, IOType.INPUT, measured.inputMana());
         drawManaCells(graphics, recipe, IOType.OUTPUT, measured.outputMana());
+        drawEnvironmentCells(graphics, recipe, measured.inputEnvironment());
 
         int revealed = revealedArrowWidth(recipe);
         if (revealed > 0) {
@@ -447,6 +451,27 @@ public final class MachineRecipeCategory implements IRecipeCategory<MachineRecip
         }
 
         drawTips(graphics, recipe, measured.height());
+    }
+
+    private static void drawEnvironmentCells(GuiGraphics graphics, MachineRecipe recipe,
+                                             List<MachineRecipeLayout.Cell> cells) {
+        var conditions = MachineRecipeLayout.components(recipe, IOType.INPUT, MachineRecipeLayout.Kind.ENVIRONMENT);
+        int count = Math.min(conditions.size(), cells.size());
+        for (int i = 0; i < count; i++) {
+            var cell = cells.get(i);
+            var condition = ((EnvironmentRequirement) conditions.get(i)).condition();
+            var icon = switch (condition.kind()) {
+                case ALTITUDE -> Items.COMPASS;
+                case TIME -> Items.CLOCK;
+                case BIOME -> Items.GRASS_BLOCK;
+                case DIMENSION -> Items.ENDER_EYE;
+                case WEATHER -> Items.LIGHTNING_ROD;
+                case MOONPHASE -> Items.PHANTOM_MEMBRANE;
+            };
+            // Draw an icon without registering it as an ingredient: the condition consumes no item.
+            MachineRecipeAtlas.CELL.draw(graphics, cell.x(), cell.y());
+            graphics.renderItem(new ItemStack(icon), cell.x() + 1, cell.y() + 1);
+        }
     }
 
     private static void drawAuraCells(GuiGraphics graphics, MachineRecipe recipe, IOType side,
@@ -617,6 +642,26 @@ public final class MachineRecipeCategory implements IRecipeCategory<MachineRecip
         addAuraTooltip(tooltip, recipe, IOType.OUTPUT, measured.outputAura(), mouseX, mouseY);
         addManaTooltip(tooltip, recipe, IOType.INPUT, measured.inputMana(), mouseX, mouseY);
         addManaTooltip(tooltip, recipe, IOType.OUTPUT, measured.outputMana(), mouseX, mouseY);
+        addEnvironmentTooltip(tooltip, recipe, measured.inputEnvironment(), mouseX, mouseY);
+    }
+
+    private static void addEnvironmentTooltip(ITooltipBuilder tooltip, MachineRecipe recipe,
+                                               List<MachineRecipeLayout.Cell> cells, double mouseX, double mouseY) {
+        var conditions = MachineRecipeLayout.components(recipe, IOType.INPUT, MachineRecipeLayout.Kind.ENVIRONMENT);
+        int count = Math.min(conditions.size(), cells.size());
+        for (int i = 0; i < count; i++) {
+            var cell = cells.get(i);
+            if (mouseX < cell.x() || mouseX >= cell.x() + MachineRecipeLayout.CELL
+                    || mouseY < cell.y() || mouseY >= cell.y() + MachineRecipeLayout.CELL) continue;
+            var requirement = (EnvironmentRequirement) conditions.get(i);
+            requirement.condition().tooltip().forEach(tooltip::add);
+            if (requirement.selectorTag() != null && !requirement.selectorTag().isEmpty()) {
+                tooltip.add(Component.translatable("jei.modular_machinery_reborn.environment.selector",
+                        requirement.selectorTag()));
+            }
+            MachineRecipeText.addScriptTooltip(tooltip, requirement);
+            return;
+        }
     }
 
     private static void addAuraTooltip(ITooltipBuilder tooltip, MachineRecipe recipe, IOType side,
@@ -661,6 +706,17 @@ public final class MachineRecipeCategory implements IRecipeCategory<MachineRecip
             MachineRecipeLayout.Cell cell = cells.get(i);
             if (mouseX >= cell.x() && mouseX < cell.x() + MachineRecipeLayout.CELL
                     && mouseY >= cell.y() && mouseY < cell.y() + MachineRecipeLayout.CELL) {
+                if (requirement instanceof LightningRequirement lightning) {
+                    tooltip.add(lightning.display());
+                    if (lightning.perTick()) {
+                        var total = java.math.BigInteger.valueOf(lightning.amount())
+                                .multiply(java.math.BigInteger.valueOf(recipe.recipeTime()));
+                        tooltip.add(Component.translatable("jei.modular_machinery_reborn.resource.base_total",
+                                total.toString(), recipe.recipeTime()));
+                    }
+                    MachineRecipeText.addScriptTooltip(tooltip, lightning);
+                    return;
+                }
                 String text = requirement.describe();
                 if (text != null && !text.isEmpty()) {
                     tooltip.add(Component.literal(text));

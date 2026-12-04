@@ -1,6 +1,7 @@
 package com.reborn.modularmachinery.client.jei;
 
 import com.reborn.modularmachinery.recipe.EnergyRequirement;
+import com.reborn.modularmachinery.recipe.EnvironmentRequirement;
 import com.reborn.modularmachinery.recipe.FluidRequirement;
 import com.reborn.modularmachinery.recipe.IOType;
 import com.reborn.modularmachinery.recipe.MachineRecipe;
@@ -72,6 +73,7 @@ final class MachineRecipeLayout {
         AURA(200),
         /** {@code RecipeLayoutPart.FluidTank#getComponentHorizontalSortingOrder}. */
         FLUID(100),
+        ENVIRONMENT(20),
         /** {@code RecipeLayoutPart.Item#getComponentHorizontalSortingOrder}. */
         ITEM(10);
 
@@ -90,6 +92,7 @@ final class MachineRecipeLayout {
     private final List<Cell> inputMana;
     private final List<Cell> inputFluids;
     private final List<Cell> inputAura;
+    private final List<Cell> inputEnvironment;
     private final List<Cell> inputItems;
     private final List<Cell> outputItems;
     private final List<Cell> outputFluids;
@@ -102,12 +105,13 @@ final class MachineRecipeLayout {
     private final int arrowY;
 
     private MachineRecipeLayout(List<Cell> inputEnergy, List<Cell> inputMana, List<Cell> inputAura, List<Cell> inputFluids,
-                                List<Cell> inputItems, List<Cell> outputItems, List<Cell> outputFluids,
+                                List<Cell> inputEnvironment, List<Cell> inputItems, List<Cell> outputItems, List<Cell> outputFluids,
                                 List<Cell> outputAura, List<Cell> outputMana, List<Cell> outputEnergy,
                                 int width, int height, int arrowX, int arrowY) {
         this.inputEnergy = List.copyOf(inputEnergy);
         this.inputMana = List.copyOf(inputMana);
         this.inputFluids = List.copyOf(inputFluids);
+        this.inputEnvironment = List.copyOf(inputEnvironment);
         this.inputAura = List.copyOf(inputAura);
         this.inputItems = List.copyOf(inputItems);
         this.outputItems = List.copyOf(outputItems);
@@ -133,6 +137,8 @@ final class MachineRecipeLayout {
     List<Cell> outputAura() { return this.outputAura; }
     List<Cell> inputMana() { return this.inputMana; }
     List<Cell> outputMana() { return this.outputMana; }
+
+    List<Cell> inputEnvironment() { return this.inputEnvironment; }
 
     List<Cell> inputItems() {
         return this.inputItems;
@@ -178,6 +184,7 @@ final class MachineRecipeLayout {
         List<Cell> inputEnergy = new ArrayList<>();
         List<Cell> inputMana = new ArrayList<>();
         List<Cell> inputFluids = new ArrayList<>();
+        List<Cell> inputEnvironment = new ArrayList<>();
         List<Cell> inputAura = new ArrayList<>();
         List<Cell> inputItems = new ArrayList<>();
         List<Cell> outputItems = new ArrayList<>();
@@ -193,6 +200,7 @@ final class MachineRecipeLayout {
         offsetX = place(Kind.MANA, maxCount(recipes, IOType.INPUT, Kind.MANA), offsetX, inputMana, highestY);
         offsetX = place(Kind.AURA, maxCount(recipes, IOType.INPUT, Kind.AURA), offsetX, inputAura, highestY);
         offsetX = place(Kind.FLUID, maxCount(recipes, IOType.INPUT, Kind.FLUID), offsetX, inputFluids, highestY);
+        offsetX = place(Kind.ENVIRONMENT, maxCount(recipes, IOType.INPUT, Kind.ENVIRONMENT), offsetX, inputEnvironment, highestY);
         offsetX = place(Kind.ITEM, maxCount(recipes, IOType.INPUT, Kind.ITEM), offsetX, inputItems, highestY);
 
         offsetX += MARGIN;
@@ -232,7 +240,7 @@ final class MachineRecipeLayout {
         int height = highestY[0] + longestTooltip;
         // A machine with no recipes still gets a category — the original did that too — and JEI must not be
         // handed a zero-sized drawable. The band alone is 34 wide (4 + 4 + 22 + 4) and empty otherwise.
-        return new MachineRecipeLayout(inputEnergy, inputMana, inputAura, inputFluids, inputItems, outputItems,
+        return new MachineRecipeLayout(inputEnergy, inputMana, inputAura, inputFluids, inputEnvironment, inputItems, outputItems,
                 outputFluids, outputAura, outputMana, outputEnergy, Math.max(1, width), Math.max(1, height), arrowX, arrowY);
     }
 
@@ -290,7 +298,7 @@ final class MachineRecipeLayout {
             case AURA -> 2;
             // FluidTank/GasTank: Math.max((int) Math.ceil(partAmount / 4.0), 1)
             case FLUID -> Math.max((int) Math.ceil((double) amount / 4.0), 1);
-            case ITEM -> itemMaxHorizontalCount(amount);
+            case ITEM, ENVIRONMENT -> itemMaxHorizontalCount(amount);
         };
     }
 
@@ -371,6 +379,7 @@ final class MachineRecipeLayout {
         if (requirement instanceof EnergyRequirement) {
             return Kind.ENERGY;
         }
+        if (requirement instanceof EnvironmentRequirement) return Kind.ENVIRONMENT;
         return switch (requirement.tankKind()) {
             // 气体与流体占**同一种格子**：它们本来就住在同一个罐里（一个仓要么装流体要么装气体），
             // 而绘制侧按 tankKind 分开画（流体给贴图、气体给文字）。见 MachineRecipeCategory。

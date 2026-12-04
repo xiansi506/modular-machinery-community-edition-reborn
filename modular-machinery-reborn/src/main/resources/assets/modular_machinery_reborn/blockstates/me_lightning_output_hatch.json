@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "tier=high_voltage": {
+      "model": "modular_machinery_reborn:block/me_lightning_output_hatch"
+    },
+    "tier=extreme_high_voltage": {
+      "model": "modular_machinery_reborn:block/me_lightning_output_hatch_extreme"
+    }
+  }
+}

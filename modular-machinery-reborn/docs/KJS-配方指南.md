@@ -2,7 +2,7 @@
 
 创造模式且权限等级 2 可执行 `/mm-recipe_editor`，用[可视化配方编辑器](可视化配方编辑器.md)编辑、校验和导出配方；也可继续使用本文的手写定义。
 
-适用于 **MMCER 0.125.0 / Minecraft 1.20.1 / Forge**，通信协议 **14**。先完成入门机器，再按本页加入需求、修改器和并行。[入门机器](使用说明.md) · [安装与重载](安装与重载.md)
+适用于 **MMCER 0.128.0 / Minecraft 1.20.1 / Forge**，通信协议 **14**。先完成入门机器，再按本页加入需求、修改器和并行。[入门机器](使用说明.md) · [安装与重载](安装与重载.md)
 
 JSON 与 KubeJS 示例使用当前接口；标为“片段”的对象须放入指定数组／方法链，不能单独安装。完整基础文件见 [入门包](../examples/docs-quickstart/README.md)。示例已离线核对，游戏内操作仍待验收。
 
@@ -93,7 +93,7 @@ typed API 会生成根 `type`；`event.custom` 和手写 JSON 需要自己写。
 | `startCommands` / `processingCommands` / `finishCommands` | 三阶段命令数组，详见第八节 |
 | `adapter` / `modifiers` | 配方导入声明专用，详见第七节；不是普通配方的通用根级加速入口 |
 
-**开工**：预留并支付一次性输入、选中的催化剂，冻结本次有效修改器。**运行**：逐 tick 结算能源以及标为逐 tick 的流体／气体。**完工**：结算一次性输出。结构、端口、输出空间和概率共同影响是否推进。
+**开工**：检查环境条件，预留并支付一次性输入和选中的催化剂，冻结本次有效修改器。**运行**：逐 tick 复检环境条件，结算能源和标为逐 tick 的流体、气体或闪电。**完工**：结算一次性输出。结构、端口、输出空间和概率共同影响是否推进。
 
 默认逐 tick 缺料／缺能按机器 `failure-action` 处理；设置 `cancelIfPerTickFails: true` 会丢弃这次合成。这个字段不把“输出放不下”或“结构损坏”统称成逐 tick 失败。已经支付输入的合成等待输出时，不应靠反复启动来重复扣料。
 
@@ -183,6 +183,72 @@ typed API 会生成根 `type`；`event.custom` 和手写 JSON 需要自己写。
 
 0.109.0 起，结构中的统一 ME 总线也可以提供气体端口：输入总线按标记目标量从 ME 补气，输出总线回送产气，样板供应器支持带气体的混合加工样板。网络气体通道需要 **AE2＋Mekanism＋Applied Mekanistics 1.4.3**；配方仍写上面的 `gas`／`gas_pertick`，不增加新的需求种类。ME 总线的气体池和流体池分开，单池气体容量 72000 mB；供应器把样板的全部成分存入自身持久缓冲，机器结算使用共享事务；隔离模式按样板槽分组，不能跨槽拼料。这里仅支持 Mekanism **气体**，不把灌注物、颜料、浆液当作气体接收。
 
+### 闪电科技
+
+安装 **AE2 与 AE2 Lightning Tech 的 Forge 1.20.1 版本**和它们所需的前置。给 ME 网络供电并准备可读写的闪电存储元件。输入仓从网络补充相应电压的闪电，输出仓把机器产出的闪电送回网络。每个仓需要一个 ME 频道。
+
+| 电压 | 结构中使用的输入／输出方块 |
+|---|---|
+| 高压 | `modular_machinery_reborn:me_lightning_input_hatch[tier=high_voltage]` ／ `modular_machinery_reborn:me_lightning_output_hatch[tier=high_voltage]` |
+| 极高压 | `modular_machinery_reborn:me_lightning_input_hatch[tier=extreme_high_voltage]` ／ `modular_machinery_reborn:me_lightning_output_hatch[tier=extreme_high_voltage]` |
+
+把对应方块作为 `parts` 或 `mapping` 的部件。极高压**物品** ID 在高压物品 ID 后加 `_extreme`，放置后对应上表的方块状态。工作台配方由普通机械外壳、对应的 ME 输入／输出总线和过载合金组成，极高压再加过载处理器。
+
+空手右键仓口查看电压、缓冲和网络状态。潜行空手右键输入仓可在 **16、64、256、1024、4096** 中切换预取目标，默认 256。单仓最多存 4096 个闪电，每 tick 最多与 ME 交换 128 个。降低目标后，多余闪电会在网络有空间时退回。断网时本地缓冲仍可供机器使用，产物可以暂存在输出仓。
+
+把下面两条加入加工配方的 `requirements`。这里每批输入 4 个高压闪电，完工产出 1 个极高压闪电。
+
+```json
+[
+  { "type": "lightning", "io-type": "input", "tier": "high_voltage", "amount": 4 },
+  { "type": "lightning", "io-type": "output", "tier": "extreme_high_voltage", "amount": 1 }
+]
+```
+
+`amount` 为正整数。`perTick` 省略时按开工／完工结算，设为 `true` 时每个加工 tick 结算。两档闪电和 FE 独立计量，能在同一配方里使用。按并行数计算实际结算量，为输入设置足够的预取目标，单仓装不下可增加同档仓口。若只想使用指定一组仓口，为结构部件、配方需求填写相同的 `selector-tag`。JEI 悬停可看到电压、数量或逐 tick 用量和基础总量。
+
+在 KubeJS typed 配方中可以写 `.lightningInput('high_voltage', 4).lightningOutput('extreme_high_voltage', 1)`。第三个参数传 `true` 可改为逐 tick，也可在对应需求后接 `.selectorTag('coil')`。如果配方只应在雷暴时运行，再添加天气为 `thundering` 的环境传感器条件。[环境传感器](#环境传感器)
+
+### 环境传感器
+
+把 `modular_machinery_reborn:environment_sensor` 作为结构中的方块部件写入 `parts` 或 `mapping`。可从创造栏取得，也可用机械外壳、阳光探测器和指南针无序合成。普通控制器和工厂均支持。
+
+如果字符图中的 `S` 是室外传感器，可以在 `mapping` 中写这个部件。
+
+```json
+{
+  "S": {
+    "elements": ["modular_machinery_reborn:environment_sensor"],
+    "selector-tag": "outdoor"
+  }
+}
+```
+
+下面的条目加在配方的 `requirements` 中。它要求结构部件中标记为 `outdoor` 的传感器通过雷雨检查。省略 `selector-tag` 时可使用结构内任意传感器。
+
+```json
+{
+  "type": "environment",
+  "io-type": "input",
+  "subType": "weather",
+  "weather": "thundering",
+  "selector-tag": "outdoor"
+}
+```
+
+| `subType` | 对应字段 | 判定 |
+|---|---|---|
+| `altitude` | `"begin": 100, "end": 200` | 传感器方块的 Y 坐标，包含上下限 |
+| `time` | `"begin": 13000, "end": 1000` | 世界日周期中的 tick，范围 0–23999，0 是 06:00。起点大于终点时跨日周期 |
+| `biome` | `"biomes": ["minecraft:plains", "#minecraft:is_forest"]` | 传感器位置的生物群系 ID 或群系标签，命中任一项即可 |
+| `dimension` | `"dimensions": ["minecraft:overworld"]` | 所在维度的资源 ID。旧数字 `-1`、`0`、`1` 分别对应下界、主世界和末地 |
+| `weather` | `"weather": "thundering"` | `sunny` 晴天、`raining` 世界降雨、`snowing` 降水时传感器所在群系可下雪、`thundering` 雷雨。世界处于雷雨时也可能满足降雨条件 |
+| `moonphase` | `"moonphases": [0, 4]` | 夜间且月相编号命中任一项，编号 0–7，0 是满月，4 是新月 |
+
+每条条件需要一个符合要求的传感器。同一配方写多条环境条件时，必须全部通过。开工前失败不会扣一次性材料，运行中失败的 tick 不扣资源，进度按机器的 `failure-action` 或配方的 `cancelIfPerTickFails` 处理。在 JEI 悬停在条件图标上可查看具体要求。迁移带 `biomeType` 的旧配方时，把该字段改为 `biomes` 数组中的群系 ID 或标签。
+
+KubeJS typed 配方可加 `.environment({ subType: 'weather', weather: 'thundering' }).selectorTag('outdoor')`。可视化配方编辑器可在高级编辑的原文页添加上述条目。
+
 ## 四、备选原料、催化剂、NBT 与端口选择
 
 ### 备选输入组：消费其中一项
@@ -269,7 +335,7 @@ typed API 会生成根 `type`；`event.custom` 和手写 JSON 需要自己写。
 
 | 字段 | 取值 |
 |---|---|
-| `target` | `item`、`fluid`、`energy`、`duration`、`*`；气体修改器使用兼容层的通配目标，不另写 `gas` 目标 |
+| `target` | `item`、`fluid`、`energy`、`lightning`、`duration`、`*`。气体修改器使用兼容层的通配目标。 |
 | `io` | `input`、`output`（也接受 `in`、`out`）；当前 JSON 不接受 `*` |
 | `operation` | 0 为加法，1 为乘法 |
 | `multiplier` | 加数或乘数，由 operation 决定 |
@@ -336,6 +402,8 @@ typed API 会生成根 `type`；`event.custom` 和手写 JSON 需要自己写。
 | `.fluidInput(id, amount[, perTick])` / `.fluidOutput(...)` | 一次性或逐 tick 流体 |
 | `.energyInput(perTick)` / `.energyOutput(perTick)` | 每 tick 能源 |
 | `.gasInput(id, amount)` / `.gasOutput(id, amount)` / `.gasPerTick(id, amount, io)` | 气体需求；需要 Mekanism |
+| `.environment({ subType, ...fields })` | [环境传感器条件](#环境传感器)，可接 `.selectorTag(tag)` |
+| `.lightningInput(tier, amount[, perTick])` / `.lightningOutput(...)` | [两档闪电需求](#闪电科技)，可接 `.selectorTag(tag)` |
 | `.fuelInput(burnTicks)` / `.ingredientArray(entries)` / `.smartInterface(type, value)` | 燃料时间、备选原料组、数值接口 |
 | `.chance(n)` / `.nbt(object)` / `.previewNBT(object)` / `.selectorTag(tag)` / `.parallelizeUnaffected(boolean)` | 修饰最近一条需求 |
 | `.itemChecker(fn)` / `.itemModifier(fn)` / `.consumeDurability()` / `.triggerTime(tick)` | 物品谓词／改写、耐久点与延迟触发 |

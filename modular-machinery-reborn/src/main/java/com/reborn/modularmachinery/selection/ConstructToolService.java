@@ -11,6 +11,7 @@ import java.nio.file.Path;
 
 /** All authoring actions are checked on the server. Packets never supply world positions or file paths. */
 public final class ConstructToolService {
+    public static final String PATTERN_EXPORT_CAPABILITY = "patternExport";
     public enum Action { APPLY, UNDO, REDO, CLEAR, PREVIEW, EXPORT, PREVIOUS_PAGE, NEXT_PAGE }
     private ConstructToolService(){}
     public static boolean allowed(ServerPlayer player){
@@ -77,6 +78,8 @@ public final class ConstructToolService {
     }
     public static JsonObject snapshot(ConstructSession session,String dimension,String kind,String message){
         JsonObject state=new JsonObject();state.addProperty("dimension",dimension);state.addProperty("revision",session.revision());state.add("options",session.options().json());
+        // Older clients ignore this field, and new clients only offer pattern formats when the server advertises them.
+        state.addProperty(PATTERN_EXPORT_CAPABILITY, true);
         state.addProperty("count",session.selection.size());state.addProperty("bounds",session.selection.boundsText());
         state.addProperty("undo",session.corner()!=null||session.selection.canUndo());state.addProperty("redo",session.selection.canRedo());
         state.addProperty("controller",session.controller()==null?"-":session.controller().toShortString());

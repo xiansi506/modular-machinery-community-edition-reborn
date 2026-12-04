@@ -1,6 +1,6 @@
 # Modular Machinery: Community Edition Reborn（MMCER）
 
-为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **0.125.0**，通信协议 **14**。
+为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **0.128.0**，通信协议 **14**。
 
 用 JSON 或 KubeJS 定义机器结构与加工配方，组合仓口、并行、工厂线程和升级系统，构建自己的工业流程。模组不内置机器和机器加工配方，仓库提供可选示例。
 
@@ -11,8 +11,10 @@
 | **字符结构写法** | `pattern` 按层排布方块，`mapping` 定义各字符。也可使用坐标格式 `parts`。[机器 JSON 教程](modular-machinery-reborn/docs/使用说明.md#字符结构写法) |
 | **JEI 结构与资源预览** | 结构材料表支持滚轮和滑块。植物魔法需求显示蓝色短魔力条。[结构预览](modular-machinery-reborn/docs/进阶/结构预览.md) · [魔法资源](modular-machinery-reborn/docs/联动/魔法资源.md) |
 | **控制器配方锁定** | 普通和工厂控制器都可选定下一批要加工的配方，或切回自动选择。[使用说明](modular-machinery-reborn/docs/使用说明.md#六并行工厂与配方锁定) |
+| **环境传感器** | 配方可按高度、时间、生物群系、维度、天气或月相限制加工，JEI 显示条件。[中](modular-machinery-reborn/docs/KJS-配方指南.md#环境传感器) · [English](modular-machinery-reborn/docs/en/Introduction.md#environment-sensor) |
+| **ME 闪电输入／输出仓** | 直接接入 AE2 闪电科技的 ME 存储，配方支持高压和极高压闪电。[中文](modular-machinery-reborn/docs/KJS-配方指南.md#闪电科技) · [English](modular-machinery-reborn/docs/en/Introduction.md#ae2-lightning-tech) |
 | **独立配方编辑器物品** | 创造栏取得，右键打开；对控制器使用可带入机器。简易面板支持输入／输出材料格、名称搜索、JEI 拖入、数量滚轮、秒数和 FE/t；高级表单、NBT、原文与 JSON／KubeJS 导出保留。[中文](modular-machinery-reborn/docs/可视化配方编辑器.md) · [English](modular-machinery-reborn/docs/en/Visual-recipe-editor.md) |
-| **结构构造工具** | 逐块／两点框选、撤销恢复、材料和 NBT 筛选，导出完整机器定义。选块操作保持原样，仅简化导出面板。[中文](modular-machinery-reborn/docs/建造选择工具.md) · [English](modular-machinery-reborn/docs/en/Construct-tool.md) |
+| **结构构造工具** | 支持逐块与两点框选、撤销恢复、材料和 NBT 筛选。JSON 可选坐标或字符图，也可导出片段和 KubeJS。[中文](modular-machinery-reborn/docs/建造选择工具.md) · [English](modular-machinery-reborn/docs/en/Construct-tool.md) |
 | **无线能源输入／输出仓** | 各八级，直接加入 Flux Networks；右键原生选网，使用 long 缓冲、权限、优先级与限额。[使用说明](modular-machinery-reborn/docs/联动/能源与特殊渲染.md) |
 | **ME 自动化** | 统一 ME 总线、**ME机械样板供应器（ME Machinery Pattern Provider）**、**ME机械样板镜像（ME Machinery Pattern Mirror Image）**，支持物品、流体与可选气体。[指南](modular-machinery-reborn/docs/联动/ME自动化指南.md) |
 
@@ -38,6 +40,7 @@
 | JEI（Just Enough Items） | 机器配方浏览、多方块结构预览、材料表和资源需求显示 | 已接入 |
 | KubeJS 6 | 定义机器与配方，提供服务端生命周期事件和客户端 GUI／模型／动画脚本 | 已接入 |
 | Applied Energistics 2（AE2） | 统一 ME 输入／输出总线、ME机械样板供应器、ME机械样板镜像及物品／流体自动化 | 已接入 |
+| AE2 Lightning Tech（AE2 闪电科技） | ME 闪电输入／输出仓、两档闪电配方和 JEI 数量提示 | 已接入（0.128.0） |
 | Mekanism | 气体配方、仓口气体存储／传输和 JEI 气体贴图 | 已接入 |
 | Applied Mekanistics 1.4.3 | 配合 AE2 与 Mekanism，为 ME 总线和加工样板接入气体 | 已接入 |
 | Botania（植物魔法） | 魔力输入／输出仓及魔力网络接口 | 已接入 |
@@ -53,9 +56,9 @@
 
 ## 下载与验证
 
-- 二进制下载以 [GitHub Releases](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases) 中实际发布的版本为准。本次推送源码和文档，不自动创建二进制 Release；本地归档的 JAR 不进入 Git。
+- 正式 JAR、构建说明和 SHA-256 保存在本地版本归档。公开下载以实际发布版本为准。[构建归档](releases/modular-machinery-reborn/README.md) · [GitHub Releases](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases)
 - 客户端与服务端使用相同版本；新增专属控制器等注册内容需要重启，普通定义按教程重载。
-- 已有正式 Java 17 clean build/reobf 和针对性的离线回归。真实 Forge 注册、画面、JEI 操作及多人联机仍需游戏验收，不能把离线通过视为所有游戏场景均已验证。
+- 正式 Java 17 构建、隔离 Forge 注册、闪电仓 ME 读写及离线回归已通过。客户端画面、实际 JEI 操作及多人联机待验收。[0.128.0 验证记录](modular-machinery-reborn/docs/归档/版本记录/更新记录-0.128.0.md)
 - 无线仓新贴图目前仅为设计稿，未接入游戏。
 
 ## 项目贡献者

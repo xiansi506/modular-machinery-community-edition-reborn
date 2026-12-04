@@ -3,6 +3,7 @@ package com.reborn.modularmachinery.client;
 import com.google.gson.*;
 import com.reborn.modularmachinery.network.*;
 import com.reborn.modularmachinery.selection.*;
+import com.reborn.modularmachinery.selection.ConstructOptions.Format;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
@@ -12,6 +13,9 @@ import java.util.*;
 
 /** Selection settings, export settings and paged read-only source preview. No file path comes from the client. */
 public final class ConstructToolScreen extends Screen {
+    private static final List<Format> LEGACY_FORMATS = List.of(Format.FRAGMENT, Format.JSON, Format.KUBEJS);
+    private static final List<Format> EXPORT_FORMATS = List.of(Format.JSON, Format.PATTERN_JSON,
+            Format.FRAGMENT, Format.PATTERN_FRAGMENT, Format.KUBEJS);
     private JsonObject state,options;
     private int tab,left,panel,row,scroll,waiting;
     private final Map<String,EditBox> fields=new LinkedHashMap<>();
@@ -77,15 +81,18 @@ public final class ConstructToolScreen extends Screen {
             button(panel/2+2,y(5),panel/2-2,tr("resetReplacements",options.getAsJsonObject("replacements").size()),()->{collect();options.add("replacements",new JsonObject());edited();send(ConstructToolService.Action.APPLY);});
         }else if(tab==1&&!advanced){
             field("machineId",options.get("machineId").getAsString(),y(0),128);field("displayName",options.get("displayName").getAsString(),y(1),128);
-            button(0,y(2),panel,tr("format",tr("format."+options.get("format").getAsString())),()->{collect();var values=ConstructOptions.Format.values();int next=(ConstructOptions.Format.valueOf(options.get("format").getAsString()).ordinal()+1)%values.length;options.addProperty("format",values[next].name());edited();clearWidgets();init();});
+            formatButton(y(2), panel);
             button(0,y(3),panel,tr("preview"),()->send(ConstructToolService.Action.PREVIEW));
         }else if(tab==1){
             field("machineId",options.get("machineId").getAsString(),y(0),128);field("displayName",options.get("displayName").getAsString(),y(1),128);
             field("states",options.get("states").getAsString(),y(2),512);field("matchingNbt",options.get("matchingNbt").getAsString(),y(3),1024);field("previewNbt",options.get("previewNbt").getAsString(),y(4),1024);
-            button(0,y(5),panel/2-2,tr("format",tr("format."+options.get("format").getAsString())),()->{collect();var values=ConstructOptions.Format.values();int next=(ConstructOptions.Format.valueOf(options.get("format").getAsString()).ordinal()+1)%values.length;options.addProperty("format",values[next].name());edited();clearWidgets();init();});
+            formatButton(y(5), panel / 2 - 2);
             button(panel/2+2,y(5),panel/2-2,tr("preview"),()->send(ConstructToolService.Action.PREVIEW));
         }else{
-            String body=advanced||previewSource?state.get("preview").getAsString():tr("quickReview",state.get("count").getAsInt(),state.get("controller").getAsString(),options.get("displayName").getAsString(),options.get("machineId").getAsString()).getString();
+            String body = advanced || previewSource ? state.get("preview").getAsString()
+                    : formatLabel().getString() + "\n" + tr("quickReview", state.get("count").getAsInt(),
+                    state.get("controller").getAsString(), options.get("displayName").getAsString(),
+                    options.get("machineId").getAsString()).getString();
             lines=font.split(Component.literal(body),panel-12);
             if(!advanced&&!previewSource){
                 button(0,height-26,panel/2-2,tr("showCode"),()->{previewSource=true;clearWidgets();init();});
@@ -112,6 +119,25 @@ public final class ConstructToolScreen extends Screen {
     private void edited(){if(!programmatic)localEdits++;}
     private int y(int r){return formTop(height)+r*row;}
     private void page(int next){collect();tab=next;scroll=0;clearWidgets();init();}
+    private Component formatLabel() {
+        return tr("format", tr("format." + options.get("format").getAsString()));
+    }
+
+    private void formatButton(int y, int buttonWidth) {
+        JsonElement capability = state.get(ConstructToolService.PATTERN_EXPORT_CAPABILITY);
+        boolean characterFormats = capability != null && capability.getAsBoolean();
+        List<Format> formats = characterFormats ? EXPORT_FORMATS : LEGACY_FORMATS;
+        Button format = button(0, y, buttonWidth, formatLabel(), () -> {
+            collect();
+            Format current = Format.valueOf(options.get("format").getAsString());
+            options.addProperty("format", formats.get((formats.indexOf(current) + 1) % formats.size()).name());
+            edited();
+            clearWidgets();
+            init();
+        });
+        if (characterFormats) format.setTooltip(Tooltip.create(tr("formatHelp")));
+    }
+
     private <E extends Enum<E>> void cycle(String key,E[] values){collect();int index=0;for(int i=0;i<values.length;i++)if(values[i].name().equals(options.get(key).getAsString()))index=i;options.addProperty(key,values[(index+1)%values.length].name());edited();send(ConstructToolService.Action.APPLY);}
     private Button button(int x,int y,int w,Component label,Runnable action){Button b=addRenderableWidget(Button.builder(label,ignored->action.run()).bounds(left+x,y,w,20).build());b.active=waiting==0;return b;}
     private void field(String key,String value,int y,int max){int label=Math.min(150,panel/3);EditBox box=addRenderableWidget(new EditBox(font,left+label,y+1,panel-label,18,tr(key)));box.setMaxLength(max);box.setValue(value);box.setResponder(v->edited());box.active=waiting==0;

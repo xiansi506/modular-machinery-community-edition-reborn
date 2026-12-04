@@ -57,6 +57,7 @@ public final class MachinePartColors implements BlockColor {
         event.register(handler, com.reborn.modularmachinery.magic.MagicBlocks.blocks());
         // 六种外壳共用一个方块与一个颜色存储实体。
         event.register(handler, com.reborn.modularmachinery.block.ModBlocks.BLOCK_CASING.get());
+        event.register(handler, com.reborn.modularmachinery.block.ModBlocks.ENVIRONMENT_SENSOR.get());
         // 六个仓族各一个方块（等级由 blockstate 的 size 属性决定，所以一族一个块）。
         // 逐个注册而不是注册给 Block.class：Jade 那次教训说明「全量注册」会把别的模组方块也卷进来。
         for (com.reborn.modularmachinery.block.HatchKind kind

@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "modular_machinery_reborn:block/environment_sensor" }
+  }
+}

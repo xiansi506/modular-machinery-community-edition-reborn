@@ -9,18 +9,23 @@ final class EnergyMath {
     private EnergyMath() {}
 
     static long modified(long value, RecipeModifiers modifiers, IOType io) {
-        return modified(value, modifiers, io, false);
+        return modified(value, modifiers, io, RecipeModifier.Target.ENERGY);
     }
 
     static long baked(long value, RecipeModifiers modifiers, IOType io) {
-        return modified(value, modifiers, io, true);
+        return modified(value, modifiers, io, RecipeModifier.Target.ENERGY, true);
     }
 
-    private static long modified(long value, RecipeModifiers modifiers, IOType io, boolean baking) {
+    static long modified(long value, RecipeModifiers modifiers, IOType io, RecipeModifier.Target target) {
+        return modified(value, modifiers, io, target, false);
+    }
+
+    private static long modified(long value, RecipeModifiers modifiers, IOType io,
+                                 RecipeModifier.Target target, boolean baking) {
         float add = 0, multiply = 1;
         boolean touched = false;
         for (RecipeModifier modifier : modifiers.modifiers()) {
-            if (!modifier.matches(RecipeModifier.Target.ENERGY, io, false)) continue;
+            if (!modifier.matches(target, io, false)) continue;
             if (modifier.operation() == RecipeModifier.Operation.ADD) add += modifier.value();
             else multiply *= modifier.value();
             touched = true;

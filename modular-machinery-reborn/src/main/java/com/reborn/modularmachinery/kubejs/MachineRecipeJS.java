@@ -109,6 +109,38 @@ public final class MachineRecipeJS extends RecipeJS {
         req.addProperty("gas", gas); req.addProperty("amount", amount); req.addProperty("perTick", perTick);
         builder.requirement(req); return this;
     }
+
+    public MachineRecipeJS environment(Object condition) {
+        if (!(dev.latvian.mods.kubejs.util.JsonIO.of(condition) instanceof JsonObject fields)) {
+            throw new IllegalArgumentException("environment requires an object with a subType and its fields");
+        }
+        JsonObject requirement = fields.deepCopy();
+        requirement.addProperty("type", "environment");
+        requirement.addProperty("io-type", "input");
+        return requirement(requirement);
+    }
+
+    public MachineRecipeJS lightningInput(String tier, long amount) { return lightningInput(tier, amount, false); }
+    public MachineRecipeJS lightningOutput(String tier, long amount) { return lightningOutput(tier, amount, false); }
+    public MachineRecipeJS lightningInput(String tier, long amount, boolean perTick) {
+        return lightning(tier, amount, perTick, "input");
+    }
+    public MachineRecipeJS lightningOutput(String tier, long amount, boolean perTick) {
+        return lightning(tier, amount, perTick, "output");
+    }
+    private MachineRecipeJS lightning(String tier, long amount, boolean perTick, String io) {
+        if (com.reborn.modularmachinery.energy.LightningTier.byName(tier) == null)
+            throw new IllegalArgumentException("Lightning tier must be high_voltage or extreme_high_voltage");
+        if (amount <= 0) throw new IllegalArgumentException("Lightning amount must be positive");
+        JsonObject requirement = new JsonObject();
+        requirement.addProperty("type", "lightning");
+        requirement.addProperty("io-type", io);
+        requirement.addProperty("tier", tier);
+        requirement.addProperty("amount", amount);
+        requirement.addProperty("perTick", perTick);
+        return requirement(requirement);
+    }
+
     public MachineRecipeJS manaInput(int amount) { return manaInput(amount,false); }
     public MachineRecipeJS compressedAirInput(double pressure, int air) { return compressedAir(pressure, air, "input", false); }
     public MachineRecipeJS compressedAirOutput(int air) { return compressedAir(0, air, "output", false); }

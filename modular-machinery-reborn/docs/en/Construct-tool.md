@@ -2,7 +2,7 @@
 
 # Structure authoring tool
 
-For **MMCER 0.125.0 / Minecraft 1.20.1 / Forge**, protocol **14**. Update both peers. Creative mode and permission level 2 are required.
+For **MMCER 0.128.0 / Minecraft 1.20.1 / Forge**, protocol **14**. Use updated clients and servers for the character export options. Creative mode and permission level 2 are required.
 
 ## Workflow
 
@@ -31,13 +31,19 @@ Snapshots preserve literal strings, numeric types, typed arrays and empty contai
 
 All files go to the server instance's `config/modular_machinery_reborn/exports/`. Lowercase names and numbered suffixes prevent replacement of old exports. Dedicated-server files must be retrieved from that server.
 
-- parts fragment: merge the parts into a complete definition.
-- Full JSON: copy into a data pack's `data/<namespace>/machinery/` or the configuration machinery directory, then reload.
-- KubeJS: copy the generated `.js` into `kubejs/server_scripts/`, install KubeJS and reload. Generating the file does not require KubeJS. Install either the JSON or equivalent script to avoid duplicate IDs.
+Use the **Format** button in either export settings view to choose an output.
+
+| Format | Contents and installation |
+|---|---|
+| JSON (coords) | Full machine definition using `parts`. Install it in `data/<namespace>/machinery/` or the configuration machinery directory, then reload. |
+| JSON (pattern) | Full machine definition using `pattern` and `mapping`. Install it the same way as coordinate JSON. |
+| Coords fragment | Copy `parts` into a complete machine definition. |
+| Pattern fragment | Copy `pattern` and `mapping` together into a complete machine definition. Choose one layout format per definition. |
+| KubeJS | Install KubeJS, copy the generated `.js` into `kubejs/server_scripts/` and reload. Choose either the script or the equivalent machine JSON for a given ID. |
 
 The complete definition is checked with the production parser; generated scripts use the existing `.field("parts", ...)` API. New dedicated controller registration still requires a restart. Processing recipes remain separate.
 
-The tool exports the fixed structure as coordinate-based `parts`. To edit it as a character layout, replace `parts` with `pattern` and `mapping`. [Character patterns](Introduction.md#character-patterns-for-machine-json)
+Character exports use `0` for the controller and `_` for unselected cells. Symbols are shared where the block states and NBT conditions match. Choose a coordinate format if a sparse selection's bounding box exceeds the character export limit. [Character patterns](Introduction.md#character-patterns-for-machine-json)
 
 Saving checks the current session and world again. A stale preview, unreadable chunk, controller beyond 64 blocks or disk failure preserves the selection. Successful writes clear it; undo can restore it. Previews are paged at 8000 UTF-16 code units and complete exports are limited to approximately 4M code units.
 

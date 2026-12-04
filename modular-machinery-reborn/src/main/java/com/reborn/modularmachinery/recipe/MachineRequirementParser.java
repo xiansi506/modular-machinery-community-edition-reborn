@@ -138,6 +138,9 @@ public final class MachineRequirementParser {
      * 写成字面量就迟早与注册表不一致。
      */
     private static JsonParseException unknownType(String rawType, Object where) {
+        if ("lightning".equals(rawType) || (com.reborn.modularmachinery.ModularMachineryReborn.MOD_ID + ":lightning").equals(rawType)) {
+            return new JsonParseException("The 'lightning' requirement in " + where + " needs AE2 Lightning Tech (ae2lt)");
+        }
         return new JsonParseException("Unknown requirement type '" + rawType + "' in " + where
                 + "'. M2 implements item, fluid and energy; M6d-b adds interface_number_input; 0.26.0 adds "
                 + "ingredient_array_input; 0.65.0 adds catalyst. The original's gas, gas_pertick and fluid_pertick kinds are not "
@@ -257,29 +260,26 @@ public final class MachineRequirementParser {
 
     /** Fresh execution state; item definitions retain full server stacks rather than client share tags. */
     public static MachineRequirement copy(MachineRequirement requirement) {
+        MachineRequirement copy;
         if (requirement instanceof ItemRequirement item) {
-            ItemRequirement copy = item.definitionCopy();
-            copy.setSelectorTag(item.selectorTag());
-            copy.setParallelizeUnaffected(item.isParallelizeUnaffected());
-            copy.setScriptOptions(item.scriptOptions());
-            return copy;
+            copy = item.definitionCopy();
+        } else if (requirement instanceof InterfaceNumberInputRequirement interfaceRequirement) {
+            // Preserve the nullable server-side message omitted by the wire body.
+            copy = interfaceRequirement.definitionCopy();
+        } else if (requirement instanceof EnvironmentRequirement environment) {
+            copy = environment.definitionCopy();
+        } else {
+            FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            try {
+                write(buffer, requirement);
+                return read(buffer);
+            } finally {
+                buffer.release();
+            }
         }
-        if (requirement instanceof InterfaceNumberInputRequirement interfaceRequirement) {
-            // Same definition-copy family as items: preserve the server-side nullable failure message that the
-            // wire body intentionally omits. Parallel/trigger state starts fresh; shared definition properties
-            // are copied explicitly below.
-            InterfaceNumberInputRequirement copy = interfaceRequirement.definitionCopy();
-            copy.setSelectorTag(interfaceRequirement.selectorTag());
-            copy.setParallelizeUnaffected(interfaceRequirement.isParallelizeUnaffected());
-            copy.setScriptOptions(interfaceRequirement.scriptOptions());
-            return copy;
-        }
-        FriendlyByteBuf buffer = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-        try {
-            write(buffer, requirement);
-            return read(buffer);
-        } finally {
-            buffer.release();
-        }
+        copy.setSelectorTag(requirement.selectorTag());
+        copy.setParallelizeUnaffected(requirement.isParallelizeUnaffected());
+        copy.setScriptOptions(requirement.scriptOptions());
+        return copy;
     }
 }

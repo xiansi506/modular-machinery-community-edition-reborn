@@ -92,7 +92,7 @@ public final class RequirementTypes {
         }
     }
 
-    // ------------------------------------------------------------------ 内置六种
+    // ------------------------------------------------------------------ 内置类型
 
     /** {@code item}：配方里写 {@code "type": "…:item"}。 */
     public static final RequirementType ITEM =
@@ -117,6 +117,10 @@ public final class RequirementTypes {
     /** {@code catalyst}：开工闸门 + 一组配方修改器，只吃一份、不随并行数放大（见 {@link CatalystRequirement}）。 */
     public static final RequirementType CATALYST =
             of("catalyst", new CatalystType());
+
+    /** Read-only world conditions checked at the environment sensor. */
+    public static final RequirementType ENVIRONMENT =
+            of("environment", new EnvironmentRequirement.Type());
 
     // ------------------------------------------------------------------ 注册与查找
 

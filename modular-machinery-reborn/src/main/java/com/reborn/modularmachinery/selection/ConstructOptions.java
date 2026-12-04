@@ -11,7 +11,13 @@ public record ConstructOptions(Mode mode, StructureSelection.Operation operation
         String states, String matchingNbt, String previewNbt, Format format, String machineId,
         String displayName, Map<String,String> replacements) {
     public enum Mode { SINGLE, BOX }
-    public enum Format { FRAGMENT, JSON, KUBEJS }
+    public enum Format {
+        FRAGMENT, JSON, KUBEJS, PATTERN_JSON, PATTERN_FRAGMENT;
+
+        public boolean characterPattern() {
+            return this == PATTERN_JSON || this == PATTERN_FRAGMENT;
+        }
+    }
     public ConstructOptions {
         Objects.requireNonNull(mode);Objects.requireNonNull(operation);Objects.requireNonNull(format);
         states=limited(states,512);matchingNbt=limited(matchingNbt,1024);previewNbt=limited(previewNbt,1024);

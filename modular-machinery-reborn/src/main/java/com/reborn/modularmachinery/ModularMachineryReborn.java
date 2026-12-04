@@ -26,6 +26,9 @@ public final class ModularMachineryReborn {
     public ModularMachineryReborn() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         com.reborn.modularmachinery.magic.MagicBlocks.register();
+        if (ModBlocks.AE2_LIGHTNING_LOADED) {
+            com.reborn.modularmachinery.compat.ae2.LightningHatches.register();
+        }
         ModBlocks.BLOCKS.register(bus);
         ModBlocks.ITEMS.register(bus);
         ModItems.ITEMS.register(bus);

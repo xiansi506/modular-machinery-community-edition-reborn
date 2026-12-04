@@ -16,9 +16,10 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.*;
 
-/** One validated source definition feeds both JSON and KubeJS. The world is checked again at save time. */
+/** One world snapshot feeds each export format. The emitted definition is checked before preview and save. */
 public final class ConstructExport {
     private static final Gson JSON=new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    static final int MAX_EXPORT_LENGTH = 4 * 1024 * 1024;
     public static final int PAGE_SIZE=8000;
     public record Draft(long revision,String filename,String content){
         public int pages(){return Math.max(1,(content.length()+PAGE_SIZE-1)/PAGE_SIZE);}
@@ -78,15 +79,36 @@ public final class ConstructExport {
         }
         if(parts.isEmpty())throw new IllegalArgumentException("No blocks remain after filtering");
         JsonObject definition=new JsonObject();definition.addProperty("registryname",options.machineId());definition.addProperty("localizedname",options.displayName());
-        definition.addProperty("requires-blueprint",false);definition.add("parts",parts);MachineSchema.read(definition,"construct tool export",Map.of(),true);return definition;
+        definition.addProperty("requires-blueprint", false);
+        if (options.format().characterPattern()) {
+            ConstructPatternExport.addLayout(definition, parts);
+        } else {
+            definition.add("parts", parts);
+        }
+        MachineSchema.read(definition, "construct tool export", Map.of(), true);
+        return definition;
     }
-    public static String content(JsonObject definition,ConstructOptions.Format format){
-        if(format==ConstructOptions.Format.FRAGMENT){JsonObject fragment=new JsonObject();fragment.add("parts",definition.get("parts"));return JSON.toJson(fragment)+"\n";}
-        if(format==ConstructOptions.Format.JSON)return JSON.toJson(definition)+"\n";
-        return "MachineRegistryEvents.registry(event => {\n  event.machine("+JSON.toJson(definition.get("registryname"))+")\n    .localizedName("+JSON.toJson(definition.get("localizedname"))+")\n    .requiresBlueprint(false)\n    .field(\"parts\", "+JSON.toJson(definition.get("parts"))+")\n    .register()\n})\n";
+    public static String content(JsonObject definition, ConstructOptions.Format format) {
+        return switch (format) {
+            case JSON, PATTERN_JSON -> JSON.toJson(definition) + "\n";
+            case FRAGMENT, PATTERN_FRAGMENT -> {
+                JsonObject fragment = new JsonObject();
+                if (format.characterPattern()) {
+                    fragment.add("pattern", definition.get("pattern"));
+                    fragment.add("mapping", definition.get("mapping"));
+                } else {
+                    fragment.add("parts", definition.get("parts"));
+                }
+                yield JSON.toJson(fragment) + "\n";
+            }
+            case KUBEJS -> "MachineRegistryEvents.registry(event => {\n  event.machine("
+                    + JSON.toJson(definition.get("registryname")) + ")\n    .localizedName("
+                    + JSON.toJson(definition.get("localizedname")) + ")\n    .requiresBlueprint(false)\n    .field(\"parts\", "
+                    + JSON.toJson(definition.get("parts")) + ")\n    .register()\n})\n";
+        };
     }
     public static Draft prepare(Level world,ConstructSession session,String player){
-        String content=content(definition(world,session),session.options().format());if(content.length()>4*1024*1024)throw new IllegalArgumentException("Export exceeds 4 MiB characters");
+        String content=content(definition(world,session),session.options().format());if(content.length()>MAX_EXPORT_LENGTH)throw new IllegalArgumentException("Export exceeds 4 MiB characters");
         String name=MachineFragmentWriter.fileNameFor(player,LocalDateTime.now());if(session.options().format()==ConstructOptions.Format.KUBEJS)name=name.substring(0,name.length()-5)+".js";
         return new Draft(session.revision(),name,content);
     }

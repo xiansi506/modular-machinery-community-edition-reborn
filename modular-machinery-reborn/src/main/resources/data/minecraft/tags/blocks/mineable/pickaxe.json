@@ -4,6 +4,15 @@
     "modular_machinery_reborn:machine_controller",
     "modular_machinery_reborn:factory_controller",
     "modular_machinery_reborn:blockcasing",
+    "modular_machinery_reborn:environment_sensor",
+    {
+      "id": "modular_machinery_reborn:me_lightning_input_hatch",
+      "required": false
+    },
+    {
+      "id": "modular_machinery_reborn:me_lightning_output_hatch",
+      "required": false
+    },
     "modular_machinery_reborn:item_input_hatch",
     "modular_machinery_reborn:item_output_hatch",
     "modular_machinery_reborn:fluid_input_hatch",

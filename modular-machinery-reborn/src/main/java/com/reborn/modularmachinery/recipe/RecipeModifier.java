@@ -78,7 +78,8 @@ public record RecipeModifier(@Nullable Target target, @Nullable IOType ioTarget,
         ENERGY("energy"),
         DURATION("duration"),
         /** Only reachable from the JSON wildcard {@code "*"}; matches every requirement kind. */
-        ALL("*"), MANA("mana"), AURA("aura"), LIFEESSENCE("lifeessence"), WILL("will"), AIR("compressed_air"), EMBER("ember");
+        ALL("*"), MANA("mana"), AURA("aura"), LIFEESSENCE("lifeessence"), WILL("will"), AIR("compressed_air"),
+        EMBER("ember"), LIGHTNING("lightning");
 
         private final String name;
 
@@ -92,7 +93,7 @@ public record RecipeModifier(@Nullable Target target, @Nullable IOType ioTarget,
 
         /** Every {@code target} value a definition may write, for error messages. */
         public static String allowed() {
-            return "\"item\", \"fluid\", \"energy\", \"duration\", \"mana\", \"aura\", \"lifeessence\", \"will\" or \"*\" (optionally namespaced, "
+            return "\"item\", \"fluid\", \"energy\", \"duration\", \"mana\", \"aura\", \"lifeessence\", \"will\", \"compressed_air\", \"ember\", \"lightning\" or \"*\" (optionally namespaced, "
                     + "e.g. \"modular_machinery_reborn:item\")";
         }
     }
@@ -193,6 +194,7 @@ public record RecipeModifier(@Nullable Target target, @Nullable IOType ioTarget,
             case "will": return Target.WILL;
             case "compressed_air": case "compressed_air_pertick": return Target.AIR;
             case "ember": return Target.EMBER;
+            case "lightning": return Target.LIGHTNING;
             case "duration":
                 return Target.DURATION;
             case "*":

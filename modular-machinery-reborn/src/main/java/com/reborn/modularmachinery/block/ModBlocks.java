@@ -11,6 +11,7 @@ import com.reborn.modularmachinery.compat.ae2.Ae2ItemBusRegistry;
 import com.reborn.modularmachinery.machine.MachineDirectory;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -308,9 +309,14 @@ public final class ModBlocks {
     public static final RegistryObject<Block> BLOCK_CASING = BLOCKS.register("blockcasing",
             () -> new BlockCasing(BlockBehaviour.Properties.of().strength(3.0f).requiresCorrectToolForDrops()));
 
+    public static final RegistryObject<Block> ENVIRONMENT_SENSOR = BLOCKS.register("environment_sensor",
+            () -> new EnvironmentSensorBlock(BlockBehaviour.Properties.of().strength(3.0f).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Item> ENVIRONMENT_SENSOR_ITEM = ITEMS.register("environment_sensor",
+            () -> new BlockItem(ENVIRONMENT_SENSOR.get(), new Item.Properties()));
+
     public static final RegistryObject<BlockEntityType<MachineCasingBlockEntity>> CASING_ENTITY =
             BLOCK_ENTITIES.register("machine_casing", () -> BlockEntityType.Builder
-                    .of(MachineCasingBlockEntity::new, BLOCK_CASING.get()).build(null));
+                    .of(MachineCasingBlockEntity::new, BLOCK_CASING.get(), ENVIRONMENT_SENSOR.get()).build(null));
 
     public static final List<RegistryObject<Item>> CASING_ITEMS = new ArrayList<>();
 
@@ -328,6 +334,7 @@ public final class ModBlocks {
      * 而不是能力查询时的软开关。{@code ModList.get()} 在离线断言里可能是 {@code null}，因此包一层。
      */
     public static final boolean AE2_LOADED = detectAe2();
+    public static final boolean AE2_LIGHTNING_LOADED = AE2_LOADED && ModList.get().isLoaded("ae2lt");
     public static final boolean FLUX_NETWORKS_LOADED = ModList.get() != null
             && ModList.get().isLoaded("fluxnetworks");
 
@@ -523,7 +530,9 @@ public final class ModBlocks {
                 FACTORY_CONTROLLER_ITEMS.forEach(item -> output.accept(item.get()));
                 CASING_ITEMS.forEach(item -> output.accept(item.get()));
                 HATCH_ITEMS.forEach(item -> output.accept(item.get()));
+                output.accept(ENVIRONMENT_SENSOR_ITEM.get());
                 com.reborn.modularmachinery.magic.MagicBlocks.creative(output);
+                if (AE2_LIGHTNING_LOADED) com.reborn.modularmachinery.compat.ae2.LightningHatches.creative(output);
                 PARALLEL_CONTROLLER_ITEMS.forEach(item -> output.accept(item.get()));
                 UPGRADE_BUS_ITEMS.forEach(item -> output.accept(item.get()));
                 // The original listed one blueprint per registered machine rather than one unbound item. When

@@ -610,7 +610,7 @@ public final class MachineRecipe implements Recipe<Container> {
 
     private boolean reserveOrdinaryStart(HatchCollection ports, RecipeModifiers modifiers) {
         for (MachineRequirement requirement : requirements) {
-            if (requirement.isStartPhase() && !(requirement instanceof CatalystRequirement)
+            if (requirement.checksAtStart() && !(requirement instanceof CatalystRequirement)
                     && !requirement.reserve(requirement.visiblePorts(ports), modifiers)) return false;
         }
         return true;
@@ -936,18 +936,19 @@ public final class MachineRecipe implements Recipe<Container> {
     public String startFailure(HatchCollection ports, RecipeModifiers modifiers) {
         HatchCollection snapshot = ports.transactionView(new ResourceTransaction());
         for (MachineRequirement requirement : this.requirements) {
-            if (!requirement.isStartPhase() || requirement instanceof CatalystRequirement) {
+            if (!requirement.checksAtStart() || requirement instanceof CatalystRequirement) {
                 continue;
             }
+            HatchCollection visible = requirement.visiblePorts(snapshot);
             try {
-                if (requirement.reserve(requirement.visiblePorts(snapshot), modifiers)) {
+                if (requirement.reserve(visible, modifiers)) {
                     continue;
                 }
             } catch (ArithmeticException tooLarge) {
                 // Normal preflight already rejects these quantities; diagnostics must not turn refusal into a tick crash.
                 return FAILURE_QUANTITY_RANGE;
             }
-            String message = requirement.startFailure(ports);
+            String message = requirement.startFailure(visible);
             if (message != null) {
                 return message;
             }

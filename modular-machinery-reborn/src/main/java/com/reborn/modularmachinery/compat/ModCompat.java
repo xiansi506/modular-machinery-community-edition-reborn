@@ -108,6 +108,7 @@ public final class ModCompat {
         all.add(new com.reborn.modularmachinery.magic.MagicModule("bloodmagic"));
         all.add(new com.reborn.modularmachinery.magic.MagicModule("pneumaticcraft"));
         all.add(new com.reborn.modularmachinery.magic.MagicModule("embers"));
+        all.add(new com.reborn.modularmachinery.recipe.LightningRequirement.Module());
         all.addAll(EXTERNAL_MODULES);
         return all;
     }

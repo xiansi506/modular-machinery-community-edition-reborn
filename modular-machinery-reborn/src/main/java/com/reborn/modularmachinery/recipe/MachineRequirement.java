@@ -143,6 +143,11 @@ public abstract class MachineRequirement {
         return this.ioType == IOType.INPUT && !this.perTick && triggerTime() <= 0;
     }
 
+    /** Conditions that gate admission, including read-only checks that also run during processing. */
+    public boolean checksAtStart() {
+        return isStartPhase();
+    }
+
     /** Requirements evaluated every tick of the craft. */
     public final boolean isTickPhase() {
         return this.perTick;

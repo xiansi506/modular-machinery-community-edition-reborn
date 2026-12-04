@@ -1,9 +1,12 @@
 # 构建归档索引
 
-当前源码 **0.125.0／协议 14**。这里记录本地构建说明与 SHA-256。公开的二进制版本见 [GitHub Releases](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases)。
+当前源码 **0.128.0／协议 14**。这里记录本地构建说明与 SHA-256。公开的二进制版本见 [GitHub Releases](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases)。
 
 | 版本 | 说明与校验 |
 |---|---|
+| 0.128.0 | [构建记录](v0.128.0/README.md) |
+| 0.127.0 | [构建记录](v0.127.0/README.md) |
+| 0.126.0 | [构建记录](v0.126.0/README.md) |
 | 0.125.0 | [构建记录](v0.125.0/README.md) |
 | 0.124.2 | [构建记录](v0.124.2/README.md) |
 | 0.124.1 | [构建记录](v0.124.1/README.md) |
