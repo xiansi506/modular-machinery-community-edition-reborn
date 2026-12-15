@@ -1,23 +1,18 @@
 # 不朽花冠聚合机 · 搭建与使用说明
 
-**这台机器做了什么**：不朽花冠（`rainbow_lotus:immortal_bloom_crown`）此前**没有任何配方**，
-只能从创造栏获取。这台机器是它**第一条正规生存获取途径**。
+> **旧整合包搭建案例**　公开目录只含说明。下文假定已经安装原整合包的机器配置、配方和相关模组。单独复制本页无法注册机器。需要可安装示例时，选[圆石加工机](../docs-quickstart/README.md)或[综合示例包](../../example-datapack/README.md)。
 
-顺带解决另一个同样的空白：**永恒花瓣**（`rainbow_lotus:eternal_petal`）原本也只能创造栏拿，
-现在有 25% 概率作为副产物产出。
+该整合包用这台机器制作不朽花冠（`rainbow_lotus:immortal_bloom_crown`），并有 25% 概率产出副产物永恒花瓣（`rainbow_lotus:eternal_petal`）。
 
----
+## 一、首次注册专属控制器
 
-## 一、必须先重启一次
-
-机器定义放在**配置目录**里（这正好是拿到专属控制器的唯一办法）：
+本案例把完整机器定义放在配置目录。也可用[控制器声明](../../docs/使用说明.md#专属控制器)配合数据包结构。
 
 ```
 config/modular_machinery_reborn/machinery/immortal_bloom_assembler.json
 ```
 
-配置目录是在**游戏启动时**扫描的——方块只能在 mod 构造阶段注册，而配置目录在那时被读取。
-所以：
+新增方块只在启动时注册。联机时先确保客户端和服务端有相同配置。
 
 - **重启游戏** → 创造栏出现 **不朽花冠聚合机控制器**（`immortal_bloom_assembler_controller`），
   它只认这一台机器，搭别的机器结构不会成型。
@@ -138,5 +133,5 @@ y = -1  底座 5×5         ■ ■ ■ ■ ■       25 格，每格都可放�
 | 配方 | `config/modular_machinery_reborn/recipes/immortal_bloom_crown.json` |
 | 本说明 | `config/modular_machinery_reborn/README-不朽花冠聚合机.md` |
 
-- 改**机器定义**（结构、名字）→ 需要**重启**
+- 只改结构数据可用 `/reload`。新增专属控制器方块需要客户端与服务端一起重启，见[重载说明](../../docs/安装与重载.md)。
 - 改**配方**（材料、时长、概率）→ 只需 `/reload`

@@ -1,8 +1,8 @@
-> **0.123.0 / protocol 13:** selection gestures, default single-block toggle, box logic, operations, air filtering and undo/redo are unchanged. Only export UI is simplified. Right-click the controller after selecting, review the suggested ID/name and full-JSON format, then preview and save. Advanced export fields and source preview remain available. Saving still requires installing the exported definition as documented below.
-
 # Structure authoring tool
 
 For **MMCER 0.128.0 / Minecraft 1.20.1 / Forge**, protocol **14**. Use updated clients and servers for the character export options. Creative mode and permission level 2 are required.
+
+Use this tool when you have built the structure in a world. Select the blocks, right-click the controller and export a machine definition. [Install the result](#formats-and-saving) before adding a [processing recipe](Visual-recipe-editor.md). For a ready-made structure, start with the [three-block example](Quickstart.md).
 
 ## Workflow
 

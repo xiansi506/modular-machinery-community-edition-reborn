@@ -1,10 +1,10 @@
-> **Current safety behavior:** Since 0.121.85, a fractional WILL/EMBER recipe may start at an affordable parallel count even when one copy cannot move the balance. Nominal cost and existing movement precision are unchanged. Unknown/complex port plans or exhausted search budgets report incomplete and do not pay; lower the parallel ceiling or use supported local ports. [Verification](../归档/开发记录/已完成-2026-11-06/修复记录-剩余G3-0.121.85-2026-11-05.md). Offline validation only; no game deployment.
-
 # Magic resources: Botania, Nature’s Aura and Blood Magic 3
 
-For **MMCER 0.125.0 / Minecraft 1.20.1 / Forge**, protocol **14**. Installing an optional integration registers its hatches and requirement types. API checks used **Botania 1.20.1-455-FORGE**, **Nature’s Aura 39.4** and **Blood Magic 3.3.8-50**. Install the dependencies for each integration you choose.
+For **MMCER 0.128.0 / Minecraft 1.20.1 / Forge**, protocol **14**. Installing an optional integration registers its hatches and requirement types. API checks used **Botania 1.20.1-455-FORGE**, **Nature’s Aura 39.4** and **Blood Magic 3.3.8-50**. Install the dependencies for each integration you choose.
 
-Custom machines can consume and produce these resources. This does not import recipes from third-party machines such as the Blood Altar. Other magic integrations remain deferred.
+Custom machines can consume and produce these resources. This does not import recipes from third-party machines such as the Blood Altar. Choose [one example pack](../../examples/magic-resources/README.md) and test one cobblestone first. The Botania example consumes 1,000 Mana, the Nature’s Aura example consumes 100 Overworld Aura, and the Blood Magic example consumes 100 LP and produces 0.25 default Will. Each produces one stone in 100 ticks without FE.
+
+[Connect the hatches](#hatches-and-connections) · [Write JSON](#json-requirements) · [Use KubeJS](#kubejs) · [Check deductions](#transactions-and-acceptance-limits)
 
 ## JEI Mana gauge
 
@@ -112,10 +112,12 @@ ServerEvents.recipes(event => {
 
 ## Transactions and acceptance limits
 
+If a search reports **incomplete**, try a lower parallel limit and fewer ports. At large balances a single fractional Will or Ember cost may be too small to represent. The machine can try several copies together at the same unit price. When it cannot verify the port arrangement or exhausts its search budget, it makes no new payment. This message alone does not establish a shortage. [Verification notes](../归档/开发记录/已完成-2026-11-06/修复记录-剩余G3-0.121.85-2026-11-05.md)
+
 Reservations share the identity of the actual resource. Failed commits roll back executed steps, including the original distribution of Aura spots within a chunk. Overlapping environments that cannot commit safely fail and roll back. Tiny Will payments that cannot be represented at a very large balance are rejected to prevent free crafting.
 
-JEI uses the green gauge for Aura and colored text cells for the other magic resources, with complete descriptions and script tooltips. There is no separate magic ingredient index or R/U lookup. Split menu words preserve double readings, and chunk update packets omit the orb’s private binding NBT.
+JEI uses a blue gauge for Mana, a green gauge for Aura and colored text cells for LP and Will, with complete descriptions and script tooltips. There is no separate magic ingredient index or R/U lookup. Split menu words preserve double readings, and chunk update packets omit the orb’s private binding NBT.
 
-Offline checks used actual published APIs and resource classes for simulation, payment, cancellation, shared balances, rollback and persistent caches. No Forge game was launched. Real bursts, sparks, flowers, Aura effects, SoulNetwork persistence across game restarts, multiplayer synchronization and full Forge event dispatch still require in-game acceptance. The current game instance was not modified by these checks.
+Offline checks used actual published APIs and resource classes for simulation, payment, cancellation, shared balances, rollback and persistent caches. No Forge game was launched. Real bursts, sparks, flowers, Aura effects, SoulNetwork persistence across game restarts, multiplayer synchronization and full Forge event dispatch still require in-game acceptance.
 
 [中文说明](../联动/魔法资源.md) · [Recipe guide](../KJS-配方指南.md) · [Documentation index](../README.md)

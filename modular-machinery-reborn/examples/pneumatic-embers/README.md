@@ -1,12 +1,17 @@
 # 气动工艺与余烬教学包
 
-适用 **MMCER 0.125.0 / Minecraft 1.20.1 / Forge**，协议 **14**。两个示例可独立安装。
+适用 **MMCER 0.128.0 / Minecraft 1.20.1 / Forge**，协议 **14**。两个示例可独立安装。
 
-- `pneumatic-datapack/`：需要 PneumaticCraft: Repressurized 6.0.23 及依赖。包含一次性耗气的圆石→石头，以及持续耗气的石头→平滑石。
-- `embers-datapack/`：需要 RCXcrafter 的 Embers Rekindled 1.20.1-1.4.7 及依赖。圆石→石头消耗 100.5 Ember。
-- `kubejs/`：同等内容的替代服务器脚本。需要 KubeJS 6；只选数据包或相应脚本，避免同 ID 重复。
+## 同一种资源只选一个入口
 
-数据包整个目录复制到 `<世界>/datapacks/`，确保包根直接有 `pack.mcmeta` 和 `data/`。KubeJS 脚本放实例的 `kubejs/server_scripts/`。`/reload` 后检查日志，使用机器蓝图预览搭建；相对控制器位置为：左侧物品输入仓、右侧物品输出仓、下方对应资源输入仓。仓口必须成型。
+| 依赖及玩法 | 数据包 | 替代脚本 | 蓝图命令 |
+|---|---|---|---|
+| PneumaticCraft: Repressurized 6.0.23 及依赖，先一次性耗气，再持续耗气 | [气动包](pneumatic-datapack/) | [pneumatic.js](kubejs/pneumatic.js) | `/mm-get_blueprint compat_demo:pneumatic_processor` |
+| Embers Rekindled 1.20.1-1.4.7 及依赖，消耗 100.5 Ember | [余烬包](embers-datapack/) | [embers.js](kubejs/embers.js) | `/mm-get_blueprint compat_demo:embers_processor` |
+
+1. 数据包整个目录复制到 `<世界>/datapacks/`，包根直接包含 `pack.mcmeta` 和 `data/`。选脚本时安装 KubeJS 6 及依赖，将对应的 `.js` 放到实例的 `kubejs/server_scripts/`。
+2. 执行 `/reload`，检查日志并按表中命令取蓝图。普通控制器朝北，西侧放物品输入仓，东侧放物品输出仓，下方放对应的资源输入仓。
+3. 接好资源网络，投入 1 圆石，观察石头产出和资源消耗。气动示例可以再把石头放回输入仓，测试持续耗气的平滑石配方。
 
 气动示例需要先连接管道供压；第一条配方扣费前至少 4.5 bar，第二条每 tick 都要求至少 4.5 bar。余烬示例需要接收器连接真正的 Ember 传输网络。两者都不能只放仓口而不供资源。
 

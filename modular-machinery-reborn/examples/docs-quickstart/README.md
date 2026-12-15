@@ -1,24 +1,33 @@
-# 圆石加工机入门示例
+# 圆石加工机入门包
 
-适用于 **MMCER 0.125.0 / Minecraft 1.20.1 / Forge / Java 17**。两种结构写法已离线核对，游戏内搭建待验收。[使用说明](../../docs/使用说明.md) · [配方指南](../../docs/KJS-配方指南.md)
+**MMCER 0.128.0 · Minecraft 1.20.1 · Forge · Java 17**　[搭建教程](../../docs/使用说明.md) · [配方指南](../../docs/KJS-配方指南.md) · [English](../../docs/en/Quickstart.md)
 
-## 安装：二选一
+## 安装时三选一
 
-1. **数据包**：把整个 `datapack` 文件夹复制到 `<世界>/datapacks/`，可重命名为 `mm_quickstart`；确保 `pack.mcmeta` 直接位于这个文件夹内。执行 `/reload`。
-2. **KubeJS**：安装 KubeJS 及其依赖，把 `kubejs/mm_quickstart.js` 复制到 `<实例>/kubejs/server_scripts/`，执行 `/reload`。不要同时安装上面的等价数据包。
+三套示例都定义机器 `tutorial:stone_processor` 和配方 `tutorial:stone`。首次练习推荐第一行。下载仓库源码后，在 `modular-machinery-reborn/examples/docs-quickstart/` 找到以下文件。
 
-两种方式都注册机器 `tutorial:stone_processor` 和配方 `tutorial:stone`。通用控制器朝北，西边物品输入仓、东边物品输出仓、下方能源输入仓；给输入仓圆石，给能源仓供 FE，输出留空。单并行每 100 tick 消耗 1 圆石和 2000 FE，产出 1 石头。
+| 路线 | 从这里复制 | 安装到 | 额外准备 |
+|---|---|---|---|
+| **免供电** | [no-fe/](no-fe/) 整个文件夹 | `<世界>/datapacks/no-fe/` | 无 |
+| 供电 JSON | [datapack/](datapack/) 整个文件夹，改名为 `mm_quickstart` | `<世界>/datapacks/mm_quickstart/` | FE 电源 |
+| 供电 KubeJS | [mm_quickstart.js](kubejs/mm_quickstart.js) | `<实例>/kubejs/server_scripts/mm_quickstart.js` | KubeJS 6 及其依赖、FE 电源 |
 
-结构文件使用仓口的**方块 ID**，接受该家族任意等级；创造栏里的等级物品名称／ID可能不同。取得蓝图可用 `/mm-get_blueprint tutorial:stone_processor`。
+数据包的安装目录内应直接看到 `pack.mcmeta` 和 `data/`。不要把整个 `docs-quickstart/` 当成一个数据包。切换路线前让旧批次结束，将旧包或脚本移出加载目录，安装新版本后执行 `/reload`。
 
-## 在数据包中试用字符结构
+## 搭建并检查
 
-用[字符版机器定义](pattern/stone_processor.json)替换已安装数据包内的 `data/tutorial/machinery/stone_processor.json`，然后执行 `/mm-syntax` 检查格式和 `/reload` 应用修改。两份机器文件代表同一个 `tutorial:stone_processor`。替换后按原示例连接仓口、供电和加工。[字符与方向说明](../../docs/使用说明.md#字符结构写法)
+1. 在有权限的测试世界里执行 `/reload`。数据包用户用 `/datapack list enabled` 确认启用。用 `/mm-get_blueprint tutorial:stone_processor` 取得蓝图，右键预览。诊断和蓝图命令需要权限等级 2。
+2. 普通机械控制器朝北，西侧紧邻物品输入仓，东侧紧邻物品输出仓。供电版还要在控制器正下方加能源输入仓，接入至少 20 FE/t。仓口按方块 ID 匹配，练习可拿中型仓。
+3. 放入 1 个圆石，输出仓留空，不给控制器红石信号。正常 20 TPS 下约 5 秒得到 1 个石头。供电版单份消耗 2000 FE。
+4. 没有产物时靠近控制器执行 `/mm-diagnose`，先确认返回坐标，再按[排错表](../../docs/使用说明.md#八排错和升级)检查。
 
-## 专属控制器和进阶
+## 修改哪份文件
 
-需要专属控制器时，另外把 `claims/stone_processor.json` 复制到 `config/modular_machinery_reborn/machinery/`，在两端重启。该文件只声明控制器，不代替数据包或脚本的完整结构。
+| 想改什么 | 免供电版 | 供电 JSON 版 |
+|---|---|---|
+| 方块位置、结构或并行 | [机器定义](no-fe/data/tutorial/machinery/stone_processor.json) | [机器定义](datapack/data/tutorial/machinery/stone_processor.json) |
+| 原料、时间或产物 | [配方](no-fe/data/tutorial/recipes/stone.json) | [配方](datapack/data/tutorial/recipes/stone.json) |
 
-扩展时保持基础例子可运行，再加并行、催化剂和适配器；具体字段及限制见配套指南。
-
-需要动态段、选择标签和预览 NBT 时，继续使用 [进阶教学包](../docs-advanced/README.md)。安装位置和重载边界见 [安装与重载](../../docs/安装与重载.md)。
+- **练习字符图**　用[字符版](pattern/stone_processor.json)替换供电数据包里的 `data/tutorial/machinery/stone_processor.json`。这份文件包含能源仓。改完执行 `/reload`，再用 `/mm-syntax` 和蓝图核对。[字符与方向](../../docs/使用说明.md#字符结构写法)
+- **加专属控制器**　把[声明文件](claims/stone_processor.json)另放到两端的 `config/modular_machinery_reborn/machinery/`，重启两端。保留原来的完整结构和配方。
+- **做可变长度的机器**　下一步看[进阶教学包](../docs-advanced/README.md)。给不同数据包使用不同目录名，避免两个名为 `datapack` 的文件夹混在一起。

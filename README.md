@@ -4,6 +4,12 @@
 
 用 JSON 或 KubeJS 定义机器结构与加工配方，组合仓口、并行、工厂线程和升级系统，构建自己的工业流程。模组不内置机器和机器加工配方，仓库提供可选示例。
 
+## 整合包作者从这里开始
+
+第一次用 MMCER，先装[免供电入门包](modular-machinery-reborn/examples/docs-quickstart/README.md)，按[搭建图](modular-machinery-reborn/docs/使用说明.md#先做出第一块石头)摆三个方块。看到 1 圆石变成 1 石头后，再[加一条沙子制玻璃配方](modular-machinery-reborn/docs/KJS-配方指南.md#用第二条配方验证自己改对了)。
+
+[教程目录](modular-machinery-reborn/docs/README.md) · [示例与依赖](modular-machinery-reborn/examples/README.md) · [文件放置和重载](modular-machinery-reborn/docs/安装与重载.md) · [发布前检查](modular-machinery-reborn/docs/已知限制.md#发布前检查) · [English quickstart](modular-machinery-reborn/docs/en/Quickstart.md)
+
 ## 创作与自动化
 
 | 功能 | 用法与入口 |
@@ -18,7 +24,7 @@
 | **无线能源输入／输出仓** | 各八级，直接加入 Flux Networks；右键原生选网，使用 long 缓冲、权限、优先级与限额。[使用说明](modular-machinery-reborn/docs/联动/能源与特殊渲染.md) |
 | **ME 自动化** | 统一 ME 总线、**ME机械样板供应器（ME Machinery Pattern Provider）**、**ME机械样板镜像（ME Machinery Pattern Mirror Image）**，支持物品、流体与可选气体。[指南](modular-machinery-reborn/docs/联动/ME自动化指南.md) |
 
-0.123.2 修复 ME 输入总线的标记掉落与带 NBT 流体退回，以及供应器的重复样板派单和拆放锁定问题。0.123.1 为配方编辑器右侧 JEI 预留空间，适配简易／高级模式和窗口缩放。创作工具需要创造模式和权限等级 2；保存只导出服务端文件，需手动安装并重载。
+使用创作工具需要创造模式和权限等级 2。保存后从服务端取回文件，按[安装说明](modular-machinery-reborn/docs/安装与重载.md#文件应该放哪里)放入对应目录，再执行 `/reload`。
 
 ## 教程与注意事项
 

@@ -4,11 +4,13 @@
 
 Turn your own structures into processing machines. Define machines and recipes with JSON or KubeJS, then add resource ports, parallel processing, factory threads and upgrades. The mod does not bundle machine definitions or processing recipes; optional examples are provided separately.
 
+[Build your first machine](Quickstart.md) · [All English guides](README.md) · [中文简介](../简介.md)
+
 ## Main features
 
 - **Character patterns** define a fixed structure with `pattern` and `mapping`. Coordinate-based `parts` are also supported.
 - **Structure authoring** supports block states, NBT, alternative materials, component tags, dynamic sections and dedicated machine or factory controllers. Select world blocks and export a coordinate or character-based JSON definition, a fragment, or a KubeJS script.
-- **Standalone Recipe Editor item:** right-click to open, or use on a controller to select its machine. The simple canvas supports input/output slots, localized-name search, JEI drops, amount scrolling, seconds and FE/t. Advanced forms, NBT, parallel limits, source editing and KubeJS exports remain available. Version 0.123.1 reserves room for the right-side JEI list.
+- **Standalone Recipe Editor item:** right-click to open, or use on a controller to select its machine. The simple canvas supports input/output slots, localized-name search, JEI drops, amount scrolling, seconds and FE/t. Advanced forms, NBT, parallel limits, source editing and KubeJS exports remain available. [Try a sand-to-glass recipe](Visual-recipe-editor.md#simple-mode).
 - **Resources and processing:** items, fluids, long energy, Mekanism gases, Botania mana, Nature’s Aura, Blood Magic 3 LP/Will, PneumaticCraft air and Embers Rekindled Ember; probabilities, output ranges, catalysts and modifiers.
 - **JEI resource gauges.** Botania mana uses a short blue bar with exact rate and base batch total on hover. Nature’s Aura has its own green bar.
 - **Controller recipe lock.** Set a regular or factory controller to run one recipe and save the selection with the controller. Paid batches finish as usual. Hover over the lock to see why the next batch is waiting.

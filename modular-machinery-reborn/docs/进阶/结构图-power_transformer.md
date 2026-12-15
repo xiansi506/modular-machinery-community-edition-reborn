@@ -1,14 +1,16 @@
 # power_transformer 结构图
 
-> 渲染自 `data/modular_machinery_reborn/machinery/power_transformer.json`（0.6.0）
-> `registryname` = **`transformer`**（注意：文件名叫 `power_transformer.json`，但机器注册名是 `transformer`，配方里的 `machine` 字段要写 `transformer`）
+先安装[综合示例包](../../example-datapack/README.md)。打开[变压器定义](../../example-datapack/data/modular_machinery_reborn/machinery/power_transformer.json)和[转换配方](../../example-datapack/data/modular_machinery_reborn/recipes/power_transformer_energy_transform.json)对照本图。文件名是 `power_transformer.json`，机器 ID 是 `modular_machinery_reborn:transformer`。
+
+用 `/mm-get_blueprint modular_machinery_reborn:transformer` 查看蓝图。按[材料清单](#材料清单)备料，自底向上搭建。
+
 > 尺寸 **3 × 5 × 3**，跨 Y −1..3 共 **5 层**，32 个部件 + 1 个控制器
 
 ## 方位约定
 
 坐标是相对控制器的。**相对坐标 → 世界的方位，由控制器朝向决定**，但有一个恒定关系：
 
-> **结构始终从控制器「背后」那一侧展开**，也就是控制器正面朝向的反方向。
+> **这台变压器从控制器「背后」那一侧展开**，也就是控制器正面朝向的反方向。
 
 下面的图按 **控制器 `facing=north`（正面朝北）** 画出。此时：
 
@@ -128,4 +130,4 @@ y=-1     石砖     石砖     石砖
 - **石砖是 `minecraft:stone_bricks`**：旧版写的是 `minecraft:stonebrick@0`，迁移时已换成 1.20.1 的方块名。
 - **仓口与机箱不限定等级/变体**：定义里用的是「任意状态」匹配（旧版无 `@meta` 的语义），所以能源仓随便哪个等级、机箱随便哪种都算数。
 - **`·` 的位置不能放实体方块吗？** 可以放，结构不检查那里，**放什么都行**（包括空着）。
-- 结构判定每 10 tick 一次，所以拆/建之后最多约 0.5 秒才更新成型状态。
+- 拆装后等控制器复查结构。仍未成型时，检查朝向、仓口方向与区块加载状态，参阅[排错表](../使用说明.md#八排错和升级)。

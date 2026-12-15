@@ -1,6 +1,12 @@
 # PneumaticCraft and Embers Rekindled
 
-For **MMCER 0.125.0 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Integration checks used **PneumaticCraft: Repressurized 6.0.23** and **Embers Rekindled 1.20.1-1.4.7**. Each mod is optional and requires its own dependencies. [Embers Rekindled repository](https://github.com/RCXcrafter/EmbersRekindled)
+For **MMCER 0.128.0 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Integration checks used **PneumaticCraft: Repressurized 6.0.23** and **Embers Rekindled 1.20.1-1.4.7**. Each mod is optional and requires its own dependencies. [Embers Rekindled repository](https://github.com/RCXcrafter/EmbersRekindled)
+
+## Try one craft
+
+Copy the [air pack](../../examples/pneumatic-embers/pneumatic-datapack/) or the [Ember pack](../../examples/pneumatic-embers/embers-datapack/) into `<world>/datapacks/` and run `/reload`. Pick the matching mod and dependencies. The [KubeJS scripts](../../examples/pneumatic-embers/kubejs/) are alternatives with the same IDs.
+
+With the generic controller facing north, put item input to the west, item output to the east and the resource input directly below the controller. Supply at least 4.5 bar for the first air recipe or 100.5 Ember for the Ember recipe. Insert one cobblestone and check for one stone. The second air recipe takes stone and needs pressure throughout processing.
 
 ## Hatches
 

@@ -1,0 +1,12 @@
+{
+  "registryname": "tutorial:stone_processor",
+  "localizedname": "圆石加工机",
+  "requires-blueprint": false,
+  "parallelizable": true,
+  "max-parallelism": 64,
+  "internal-parallelism": 1,
+  "parts": [
+    { "x": -1, "y": 0, "z": 0, "elements": "modular_machinery_reborn:item_input_hatch" },
+    { "x": 1, "y": 0, "z": 0, "elements": "modular_machinery_reborn:item_output_hatch" }
+  ]
+}

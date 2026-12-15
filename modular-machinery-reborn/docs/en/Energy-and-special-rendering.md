@@ -1,10 +1,14 @@
-> **Current safety behavior:** Since 0.121.84, direct recipe writes require candidate permissions and reliable recovery contracts; automatic energy push also requires a known local source and a destination receipt. Unknown targets are refused before debit. External devices can still actively charge/extract through hatch FE/long APIs; the Flux Networks/Draconic Evolution public bridges remain. [Verification](../归档/开发记录/已完成-2026-11-06/修复记录-剩余G3-0.121.85-2026-11-05.md). Offline validation only; no game deployment.
-
 # Long energy, gas sprites and model materials
 
-0.118.4 preserves JSON long energy integers through settlement, removes the premature quarter-long cap, and saturates only the final draw at `Long.MAX_VALUE`. Modifier coefficients retain their existing float aggregation semantics. JavaScript Number precision and ordinary Forge Energy int transfer limits still apply; see the [bilingual patch notes](../归档/版本记录/修复记录-0.118.4.md).
+For **MMCER 0.128.0**, protocol **14**. These features have passed offline checks and a production build. In-game acceptance is pending. Use the same version on clients and servers. Back up the world before upgrading. Older versions may lose part of a stored energy value above the int range.
 
-For **MMCER 0.125.0**, protocol **14**. These features have passed offline checks and a production build. In-game acceptance is pending. Use the same version on clients and servers. Back up the world before upgrading. Older versions may lose part of a stored energy value above the int range.
+For a first test, [power a stone processor](Quickstart.md#add-power-or-use-scripts). If one craft draws 20 FE/t for 100 ticks, expect a total of 2,000 FE. Then check [hatch limits](#energy-hatches), [wireless connections](#optional-energy-connections) or [gas and model visuals](#gas-visuals-and-model-materials).
+
+## Precision and transfer checks
+
+Use JSON integers for exact large values. The engine preserves unmodified energy values through settlement and caps the final draw at `Long.MAX_VALUE`. Modifier coefficients still use float arithmetic. JavaScript Number precision and standard Forge Energy int transfer limits still apply. [Precision notes](../归档/版本记录/修复记录-0.118.4.md)
+
+If an output hatch holds energy but cannot push it, try pulling from it with an external device. Automatic pushes require a known local source and a destination that confirms the transfer. A refused transfer leaves the source unchanged. Direct recipe writes also require permission and reliable recovery. External devices can still charge or drain the appropriate hatch through FE or long interfaces. The Flux Networks and Draconic Evolution bridges remain available. [Transfer checks](../归档/开发记录/已完成-2026-11-06/修复记录-剩余G3-0.121.85-2026-11-05.md)
 
 ## Energy hatches
 

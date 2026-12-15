@@ -1,0 +1,11 @@
+{
+  "type": "modular_machinery_reborn:machine",
+  "machine": "tutorial:stone_processor",
+  "registryName": "stone",
+  "recipeTime": 100,
+  "max-parallelism": 64,
+  "requirements": [
+    { "type": "item", "io-type": "input", "item": "minecraft:cobblestone", "amount": 1 },
+    { "type": "item", "io-type": "output", "item": "minecraft:stone", "amount": 1 }
+  ]
+}

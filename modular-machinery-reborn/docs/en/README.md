@@ -2,6 +2,10 @@
 
 **MMCER 0.128.0 · Minecraft 1.20.1 / Forge / Java 17 · protocol 14**
 
+**New to MMCER?** [Build a three-block machine](Quickstart.md), turn cobblestone into stone and change the processing time. The first example needs no power source or scripting mod.
+
+[Install the example](Quickstart.md#install-the-data-pack) · [Troubleshoot](Quickstart.md#if-the-machine-stays-idle) · [Add power or scripts](Quickstart.md#add-power-or-use-scripts) · [中文教程](../README.md)
+
 | Guide | Topic |
 |---|---|
 | [Introduction](Introduction.md) | Features, integrations and boundaries |
