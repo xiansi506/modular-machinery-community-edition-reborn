@@ -213,7 +213,7 @@ public final class RecipeEditorScreen extends Screen {
                 String kind=RecipeDocument.kind(req);
                 if (part==0) {
                     button(0,y(1),panel/2-2,tr("kind",tr("resource."+kind).getString(),absent.contains(kind)?"*":""),()->change(()-> {
-                        minecraft.setScreen(new RecipeResourcePicker(this,RecipeDocument.TYPES,"",value->{JsonObject next=RecipeDocument.requirement(value);next.add("io-type",current().get("io-type").deepCopy());requirements().set(selected,next);edited();},value->tr("resource."+value)));
+                        minecraft.setScreen(new RecipeResourcePicker(this,RecipeDocument.TYPES,"",value->{JsonObject next=RecipeDocument.requirement(value);if(current().has("io-type"))next.add("io-type",current().get("io-type").deepCopy());requirements().set(selected,next);edited();},value->tr("resource."+value)));
                     })).setTooltip(Tooltip.create(tr("kindHelp")));
                     button(panel/2+2,y(1),panel/2-2,tr("io",tr("direction."+text(req,"io-type")).getString()),()->change(()->current().addProperty("io-type",text(current(),"io-type").equals("input")?"output":"input")));
                     String key=RecipeDocument.resourceKey(kind);
@@ -341,7 +341,7 @@ public final class RecipeEditorScreen extends Screen {
                 if(parsed.displayTag()!=null)stack.setTag(parsed.displayTag());else if(parsed.nbt()!=null)stack.setTag(parsed.nbt().toTag());stack.setCount(1);return stack;
             }
             if(kind.equals("fluid")){var fluid=ForgeRegistries.FLUIDS.getValue(ResourceLocation.tryParse(text(req,"fluid")));if(fluid!=null)return new ItemStack(fluid.getBucket());}
-            return new ItemStack(switch(kind){case "energy"->net.minecraft.world.item.Items.REDSTONE;case "mana"->net.minecraft.world.item.Items.LAPIS_LAZULI;case "aura"->net.minecraft.world.item.Items.OAK_SAPLING;case "lifeessence"->net.minecraft.world.item.Items.RED_DYE;case "will"->net.minecraft.world.item.Items.AMETHYST_SHARD;case "ember"->net.minecraft.world.item.Items.BLAZE_POWDER;default->net.minecraft.world.item.Items.GLASS_BOTTLE;});
+            return new ItemStack(switch(kind){case "lightning"->net.minecraft.world.item.Items.LIGHTNING_ROD;case "energy"->net.minecraft.world.item.Items.REDSTONE;case "mana"->net.minecraft.world.item.Items.LAPIS_LAZULI;case "aura"->net.minecraft.world.item.Items.OAK_SAPLING;case "lifeessence"->net.minecraft.world.item.Items.RED_DYE;case "will"->net.minecraft.world.item.Items.AMETHYST_SHARD;case "ember"->net.minecraft.world.item.Items.BLAZE_POWDER;default->net.minecraft.world.item.Items.GLASS_BOTTLE;});
         }catch(RuntimeException error){return ItemStack.EMPTY;}
     }
     private void renderCanvas(GuiGraphics g,int mx,int my){
@@ -384,9 +384,10 @@ public final class RecipeEditorScreen extends Screen {
         if(kind.equals("item")){ForgeRegistries.ITEMS.getKeys().forEach(id->ids.add(id.toString()));net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagNames().forEach(tag->ids.add("#"+tag.location()));}
         else if(kind.equals("fluid"))ForgeRegistries.FLUIDS.getKeys().forEach(id->ids.add(id.toString()));
         else if(kind.equals("aura"))ids.addAll(List.of("naturesaura:overworld","naturesaura:nether","naturesaura:end"));
+        else if(kind.equals("lightning"))ids.addAll(List.of("high_voltage","extreme_high_voltage"));
         else if(kind.equals("will"))ids.addAll(List.of("default","corrosive","destructive","vengeful","steadfast"));
         if(ids.isEmpty()){message=tr("searchHelp").getString();return;}
-        pick(ids,query,value->current().addProperty(key,value));
+        pick(ids,kind.equals("lightning")?"":query,value->current().addProperty(key,value));
     }
     public Rect2i dropArea() { EditBox box=fields.get(current()==null?"":RecipeDocument.resourceKey(RecipeDocument.kind(current()))); return tab==1&&part==0&&waiting==0&&box!=null?new Rect2i(box.getX(),box.getY(),box.getWidth(),box.getHeight()):new Rect2i(0,0,0,0); }
     public boolean accepts(String kind) { return tab==1&&part==0&&waiting==0&&current()!=null&&RecipeDocument.kind(current()).equals(kind); }

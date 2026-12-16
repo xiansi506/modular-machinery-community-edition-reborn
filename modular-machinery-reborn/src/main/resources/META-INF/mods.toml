@@ -147,3 +147,24 @@ description='''A Forge 1.20.1 reimplementation foundation for Modular Machinery:
     ordering="AFTER"
     side="BOTH"
 
+
+[[dependencies.${mod_id}]]
+    modId="ae2lt"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="draconicevolution"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="brandonscore"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"

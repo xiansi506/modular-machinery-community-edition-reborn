@@ -7,6 +7,10 @@ function initializeCoreMod() {
     var Var = Java.type('org.objectweb.asm.tree.VarInsnNode');
     var Call = Java.type('org.objectweb.asm.tree.MethodInsnNode');
     var Field = Java.type('org.objectweb.asm.tree.FieldInsnNode');
+    var Label = Java.type('org.objectweb.asm.tree.LabelNode');
+    var CatchBlock = Java.type('org.objectweb.asm.tree.TryCatchBlockNode');
+    var Insn = Java.type('org.objectweb.asm.tree.InsnNode');
+    var Frame = Java.type('org.objectweb.asm.tree.FrameNode');
     var H = 'com/reborn/modularmachinery/machine/ReloadCycle';
     var RM = 'Lnet/minecraft/server/packs/resources/ResourceManager;';
     var CF = 'Ljava/util/concurrent/CompletableFuture;';
@@ -34,10 +38,12 @@ function initializeCoreMod() {
                     if (m.name !== '<init>' || m.desc !== '(' + EX + EX + RM + LIST
                             + 'Lnet/minecraft/server/packs/resources/SimpleReloadInstance$StateFactory;' + CF + ')V') continue;
                     constructors++;
+                    var start = new Label(), handler = new Label();
                     for (var ins = m.instructions.getFirst(); ins !== null; ) {
                         var next = ins.getNext();
                         if (ins.getOpcode() === O.INVOKESPECIAL && ins.owner === 'java/lang/Object' && ins.name === '<init>') {
                             var begin = new InsnList();
+                            begin.add(start);
                             begin.add(new Var(O.ALOAD, 0));
                             begin.add(new Var(O.ALOAD, 3)); begin.add(new Var(O.ALOAD, 4));
                             begin.add(new Var(O.ALOAD, 2));
@@ -59,6 +65,14 @@ function initializeCoreMod() {
                         }
                         ins = next;
                     }
+                    // Only protect initialized this. Preserve the original exception on the stack.
+                    m.tryCatchBlocks.add(new CatchBlock(start, handler, handler, null));
+                    m.instructions.add(handler);
+                    m.instructions.add(new Frame(O.F_FULL, 1, Java.to([node.name]),
+                        1, Java.to(['java/lang/Throwable'])));
+                    m.instructions.add(new Var(O.ALOAD, 0));
+                    m.instructions.add(new Call(O.INVOKESTATIC, H, 'abort', '(Ljava/lang/Object;)V', false));
+                    m.instructions.add(new Insn(O.ATHROW));
                     m.maxStack = Math.max(m.maxStack, 4);
                 }
                 if (constructors !== 1 || begins !== 1 || ends !== 1)

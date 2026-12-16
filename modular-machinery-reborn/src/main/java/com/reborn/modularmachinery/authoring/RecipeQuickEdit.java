@@ -96,8 +96,8 @@ public final class RecipeQuickEdit {
         BigDecimal current=new BigDecimal(value);
         if(current.scale()>324||current.scale()<-308||current.precision()>1024)return false;
         boolean fractional=kind.equals("will")||kind.equals("ember");
-        BigDecimal min=BigDecimal.valueOf(List.of("item","fluid","gas").contains(kind)?1:0);
-        BigDecimal max=BigDecimal.valueOf(kind.equals("energy")?Long.MAX_VALUE:Integer.MAX_VALUE);
+        BigDecimal min=BigDecimal.valueOf(List.of("item","fluid","gas","lightning").contains(kind)?1:0);
+        BigDecimal max=BigDecimal.valueOf((kind.equals("energy")||kind.equals("lightning"))?Long.MAX_VALUE:Integer.MAX_VALUE);
         if (fractional) max=BigDecimal.valueOf(Double.MAX_VALUE);
         BigDecimal amount=current.max(min).min(max).add(BigDecimal.valueOf(delta)).max(min).min(max);
         if(!fractional)amount.toBigIntegerExact();

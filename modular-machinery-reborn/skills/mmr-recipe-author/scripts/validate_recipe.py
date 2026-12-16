@@ -33,6 +33,8 @@ FIELDS = {
     "aura": {"amount", "perTick", "aura-type", "min-aura", "max-aura"},
     "will": {"amount", "perTick", "will-type", "min", "max"},
     "ember": {"amount", "ember", "perTick", "min", "max"},
+    "lightning": {"amount", "tier", "perTick"},
+    "environment": {"subType", "begin", "end", "biomes", "dimensions", "weather", "moonphases"},
     "compressed_air": {"air", "amount", "pressure", "time", "perTick"},
     "compressed_air_pertick": {"air", "amount", "pressure", "time", "perTick"},
 }
@@ -163,6 +165,13 @@ class Check:
                 self.warn(where, "requires Mekanism and a registered gas; gas kind controls tick behavior")
                 if "perTick" in req and req["perTick"] != (kind == "gas_pertick"):
                     self.error(where, "perTick contradicts gas/gas_pertick; choose the correct type")
+        elif kind == "lightning":
+            self.number(req, "amount", where, minimum=1, maximum=LONG_MAX)
+            if req.get("tier") not in ("high_voltage", "extreme_high_voltage"):
+                self.error(where, "expected high_voltage or extreme_high_voltage")
+        elif kind == "environment":
+            if io != "input" or req.get("subType") not in ("altitude", "time", "biome", "dimension", "weather", "moonphase"):
+                self.error(where, "expected environment input and supported subType")
         elif kind == "energy":
             self.number(req, "energyPerTick", where, maximum=LONG_MAX)
             if "amount" in req or req.get("perTick") is False:

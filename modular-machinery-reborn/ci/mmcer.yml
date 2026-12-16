@@ -1,0 +1,30 @@
+name: MMCER regression
+on:
+  push:
+    paths: ['modular-machinery-reborn/**', '.github/workflows/mmcer.yml']
+  pull_request:
+    paths: ['modular-machinery-reborn/**', '.github/workflows/mmcer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: modular-machinery-reborn
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.1.1'
+      - run: python3 skills/mmr-recipe-author/scripts/validate_recipe.py examples/docs-quickstart/no-fe/data/tutorial/recipes/stone.json --machine examples/docs-quickstart/no-fe/data/tutorial/machinery/stone_processor.json
+      - run: gradle --no-daemon clean build
+      - run: gradle --no-daemon -I gametest.gradle runGameTestServer

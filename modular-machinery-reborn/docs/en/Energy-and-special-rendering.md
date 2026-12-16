@@ -1,6 +1,6 @@
 # Long energy, gas sprites and model materials
 
-For **MMCER 0.128.0**, protocol **14**. These features have passed offline checks and a production build. In-game acceptance is pending. Use the same version on clients and servers. Back up the world before upgrading. Older versions may lose part of a stored energy value above the int range.
+For **MMCER 0.128.1**, protocol **14**. These features have passed offline checks and a production build. In-game acceptance is pending. Use the same version on clients and servers. Back up the world before upgrading. Older versions may lose part of a stored energy value above the int range.
 
 For a first test, [power a stone processor](Quickstart.md#add-power-or-use-scripts). If one craft draws 20 FE/t for 100 ticks, expect a total of 2,000 FE. Then check [hatch limits](#energy-hatches), [wireless connections](#optional-energy-connections) or [gas and model visuals](#gas-visuals-and-model-materials).
 

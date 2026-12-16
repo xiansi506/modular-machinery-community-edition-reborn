@@ -1,6 +1,6 @@
 # Modular Machinery: Community Edition Reborn（MMCER）
 
-为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **0.128.0**，通信协议 **14**。
+为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **0.128.1**，通信协议 **14**。
 
 用 JSON 或 KubeJS 定义机器结构与加工配方，组合仓口、并行、工厂线程和升级系统，构建自己的工业流程。模组不内置机器和机器加工配方，仓库提供可选示例。
 
@@ -64,7 +64,7 @@
 
 - 正式 JAR、构建说明和 SHA-256 保存在本地版本归档。公开下载以实际发布版本为准。[构建归档](releases/modular-machinery-reborn/README.md) · [GitHub Releases](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases)
 - 客户端与服务端使用相同版本；新增专属控制器等注册内容需要重启，普通定义按教程重载。
-- 正式 Java 17 构建、隔离 Forge 注册、闪电仓 ME 读写及离线回归已通过。客户端画面、实际 JEI 操作及多人联机待验收。[0.128.0 验证记录](modular-machinery-reborn/docs/归档/版本记录/更新记录-0.128.0.md)
+- 0.128.1 修复重载中断后的会话清理和编辑器字段报错，新增闪电表单。Java 17 构建和两项 Forge 回归测试通过。客户端画面、实际 JEI 操作及多人联机待验收。[0.128.1 验证记录](modular-machinery-reborn/docs/归档/版本记录/更新记录-0.128.1.md)
 - 无线仓新贴图目前仅为设计稿，未接入游戏。
 
 ## 项目贡献者

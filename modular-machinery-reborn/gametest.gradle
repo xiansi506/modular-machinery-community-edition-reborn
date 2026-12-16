@@ -1,0 +1,13 @@
+gradle.beforeProject { project ->
+    if (project != project.rootProject) return
+    project.pluginManager.withPlugin('net.minecraftforge.gradle') {
+        def sets = project.sourceSets.main
+        sets.java.srcDir('src/gameTest/java')
+        sets.resources.srcDir('src/gameTest/resources')
+        project.minecraft.runs.create('gameTestServer') {
+            workingDirectory project.file('build/gametest-world')
+            property 'forge.enabledGameTestNamespaces', 'modular_machinery_reborn'
+            mods { modular_machinery_reborn { source sets } }
+        }
+    }
+}

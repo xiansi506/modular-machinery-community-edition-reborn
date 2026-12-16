@@ -19,7 +19,7 @@ public final class RecipeDocument {
     /** The deepest real container tree the editor reads: the root object counts as 1. */
     public static final int MAX_DEPTH = 64;
     public static final Gson JSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    public static final List<String> TYPES = List.of("item", "fluid", "gas", "energy", "mana", "aura", "lifeessence", "will", "compressed_air", "ember");
+    public static final List<String> TYPES = List.of("item", "fluid", "gas", "energy", "mana", "aura", "lifeessence", "will", "compressed_air", "ember", "lightning");
     public enum Format { JSON, KUBEJS }
     private RecipeDocument() {}
 
@@ -105,6 +105,7 @@ public final class RecipeDocument {
             case "fluid" -> req.addProperty("fluid", "minecraft:water");
             case "gas" -> req.addProperty("gas", "mekanism:oxygen");
             case "aura" -> req.addProperty("aura-type", "naturesaura:overworld");
+            case "lightning" -> req.addProperty("tier", "high_voltage");
             case "will" -> req.addProperty("will-type", "default");
             case "compressed_air" -> req.addProperty("pressure", 0);
         }
@@ -172,7 +173,7 @@ public final class RecipeDocument {
         return "a number";
     }
     public static String resourceKey(String kind) {
-        return switch (kind) { case "item", "fluid", "gas" -> kind; case "aura" -> "aura-type"; case "will" -> "will-type"; default -> ""; };
+        return switch (kind) { case "item", "fluid", "gas" -> kind; case "aura" -> "aura-type"; case "will" -> "will-type"; case "lightning" -> "tier"; default -> ""; };
     }
     public static String amountKey(String kind) { return kind.equals("energy") ? "energyPerTick" : kind.equals("compressed_air") ? "air" : "amount"; }
     public static boolean perTick(JsonObject req) {
@@ -197,8 +198,37 @@ public final class RecipeDocument {
         catch (ArithmeticException e) { throw new IllegalArgumentException(key + " must be an integer in " + min + ".." + max); }
     }
 
+    private static String requiredText(JsonObject object, String key, String path) {
+        JsonElement value = object.get(key);
+        if (!(value instanceof JsonPrimitive p) || !p.isString() || p.getAsString().isBlank())
+            throw new IllegalArgumentException(path + key + " must be a non-empty string");
+        return value.getAsString();
+    }
+
+    static void checkFields(JsonObject root) {
+        requiredText(root, "type", "");
+        String problem = formStructureError(root);
+        if (problem != null) throw new IllegalArgumentException(problem);
+        if (!root.has("requirements")) return;
+        int i = 0;
+        for (JsonElement element : root.getAsJsonArray("requirements")) {
+            JsonObject req = element.getAsJsonObject();
+            String path = "requirements[" + i++ + "].";
+            String io = requiredText(req, "io-type", path);
+            if ("item".equals(kind(req)) && "output".equalsIgnoreCase(io)
+                    && requiredText(req, "item", path).startsWith("#"))
+                throw new IllegalArgumentException(path + "item requires a concrete output, not a tag");
+            if ("lightning".equals(kind(req))) {
+                requiredText(req, "tier", path);
+                if (!req.has("amount")) throw new IllegalArgumentException(path + "amount is required");
+                integer(req, "amount", 1, Long.MAX_VALUE);
+            }
+        }
+    }
+
     public static MachineRecipe validate(ResourceLocation recipeId, JsonObject root) {
         read(root.toString());
+        checkFields(root);
         if (!"modular_machinery_reborn:machine".equals(root.get("type").getAsString())) throw new IllegalArgumentException("Wrong recipe type");
         integer(root, "recipeTime", 1, Integer.MAX_VALUE); integer(root, "max-parallelism", 1, Integer.MAX_VALUE);
         JsonArray requirements = root.getAsJsonArray("requirements");
@@ -215,8 +245,6 @@ public final class RecipeDocument {
                     double chance = number(req.get("chance").getAsString()).doubleValue();
                     if (!Double.isFinite(chance) || chance < 0 || chance > 1) throw new IllegalArgumentException("chance must be in 0..1");
                 }
-                if (kind.equals("item") && "output".equals(req.get("io-type").getAsString()) && req.get("item").getAsString().startsWith("#"))
-                    throw new IllegalArgumentException("Choose a concrete item for output, not a tag");
             }
         }
         return new ModRecipeSerializers.MachineSerializer().fromJson(recipeId, root);
@@ -230,7 +258,7 @@ public final class RecipeDocument {
     }
 
     public static String unit(String kind) {
-        return switch (kind) { case "item" -> "items"; case "fluid", "gas" -> "mB"; case "energy" -> "FE"; case "mana" -> "Mana"; case "aura" -> "Aura"; case "lifeessence" -> "LP"; case "will" -> "Will"; case "compressed_air" -> "mL"; case "ember" -> "Ember"; default -> "units"; };
+        return switch (kind) { case "item" -> "items"; case "fluid", "gas" -> "mB"; case "energy" -> "FE"; case "mana" -> "Mana"; case "aura" -> "Aura"; case "lifeessence" -> "LP"; case "will" -> "Will"; case "compressed_air" -> "mL"; case "ember" -> "Ember"; case "lightning" -> "lightning"; default -> "units"; };
     }
 
     public static List<String> summary(JsonObject root) {

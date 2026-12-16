@@ -75,6 +75,23 @@ public final class ReloadCycle {
         return wrapped;
     }
 
+    /** Constructor failed before the owning future could take responsibility. */
+    public static void abort(Object owner) {
+        Session session;
+        synchronized (ACTIVE) { session = OWNERS.get(owner); }
+        if (session != null) close(owner, session);
+    }
+
+    private static void close(Object owner, Session session) {
+        synchronized (session) {
+            if (!session.closed) session.finish(false);
+        }
+        synchronized (ACTIVE) {
+            ACTIVE.remove(session.resources, session);
+            OWNERS.remove(owner, session);
+        }
+    }
+
     /** Returns a future that cannot report success before candidate publication on the apply executor. */
     public static <T> CompletableFuture<T> complete(Object owner, CompletableFuture<T> allDone) {
         Session session;
@@ -86,16 +103,7 @@ public final class ReloadCycle {
                     ? completion : new CompletionException(failure);
             return value;
         }, session.applyExecutor);
-        return committed.whenComplete((value, failure) -> {
-            synchronized (session) {
-                // Also close if an executor rejected the completion task itself.
-                if (!session.closed) session.finish(false);
-            }
-            synchronized (ACTIVE) {
-                ACTIVE.remove(session.resources, session);
-                OWNERS.remove(owner, session);
-            }
-        });
+        return committed.whenComplete((value, failure) -> close(owner, session));
     }
 
     private record Listener(PreparableReloadListener original, Session session) implements PreparableReloadListener {

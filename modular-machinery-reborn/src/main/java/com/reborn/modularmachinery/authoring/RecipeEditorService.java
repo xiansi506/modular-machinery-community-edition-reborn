@@ -15,7 +15,7 @@ import java.util.*;
 /** Permission checks, validation tickets and files all belong to the logical server. */
 public final class RecipeEditorService {
     public enum Action { VALIDATE, EXPORT, CLOSE }
-    public static final Map<String,String> MODS = Map.of("gas","mekanism", "mana","botania", "aura","naturesaura", "lifeessence","bloodmagic", "will","bloodmagic", "compressed_air","pneumaticcraft", "ember","embers");
+    public static final Map<String,String> MODS = Map.of("gas","mekanism", "mana","botania", "aura","naturesaura", "lifeessence","bloodmagic", "will","bloodmagic", "compressed_air","pneumaticcraft", "ember","embers", "lightning","ae2lt");
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     public static final class Session {
         public final UUID token = UUID.randomUUID();
@@ -50,6 +50,7 @@ public final class RecipeEditorService {
     }
     public static Draft prepare(String id, String source, RecipeDocument.Format format) {
         ResourceLocation recipeId = RecipeDocument.id(id); JsonObject root = RecipeDocument.read(source);
+        RecipeDocument.checkFields(root);
         if (root.has("requirements")) for (JsonElement element : root.getAsJsonArray("requirements")) {
             String kind = RecipeDocument.kind(element.getAsJsonObject()), mod = MODS.get(kind);
             if (mod != null && !ModList.get().isLoaded(mod)) throw new IllegalArgumentException("Requires mod: " + mod);
