@@ -1,11 +1,7 @@
-> **2026-11-05：81所列指定离线范围已验收；当前82另有搜索回归。** [统一验收](../../../modular-machinery-reborn/docs/归档/开发记录/已完成-2026-11-06/验收-63至82-2026-11-05.md)。未实机、部署或推送。
-
 # MMCER 0.121.81
 
-待Codex验收；本批P09-01，协议13。99/5/18账本不变，主任务暂停；总授权其余事项继续。
+[更新内容与验证记录](../../../modular-machinery-reborn/docs/归档/版本记录/更新记录-0.121.81.md) · [版本索引](../README.md)
 
-Java17离线clean build/reobf成功，test NO-SOURCE；专项与回归见[完整结果](../../../modular-machinery-reborn/docs/归档/开发记录/已完成-2026-11-06/其他AI修复结果-0.121.81.md)。未实机/部署/提交/推送。
-
-JAR（本地归档文件，不进入 Git）：1,721,486字节。
-
-SHA-256 `D7E9E7840065787D69656A921E6BA0E5A5D559D5F49008EB80ADF92CD45C8F94` · [校验文件](SHA256.txt)
+- 构建文件 `modular-machinery-reborn-0.121.81.jar`
+- 文件大小 1,721,486 字节
+- [SHA-256](SHA256.txt) `d7e9e7840065787d69656a921e6ba0e5a5d559d5f49008eb80adf92cd45c8f94`

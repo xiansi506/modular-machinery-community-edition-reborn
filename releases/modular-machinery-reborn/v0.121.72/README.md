@@ -1,9 +1,7 @@
 # MMCER 0.121.72
 
-待Codex验收；本批P02-08,P07-14，协议13。99/5/18账本不变，主任务暂停；总授权其余事项继续。
+[更新内容与验证记录](../../../modular-machinery-reborn/docs/归档/版本记录/更新记录-0.121.72.md) · [版本索引](../README.md)
 
-Java17离线clean build/reobf成功，test NO-SOURCE；专项与回归见[完整结果](../../../modular-machinery-reborn/docs/归档/开发记录/已完成-2026-11-06/其他AI修复结果-0.121.72.md)。未实机/部署/提交/推送。
-
-JAR（本地归档文件，不进入 Git）：1,666,905字节。
-
-SHA-256 `7E9F8239F1E758B1BCA45B65F241935BCA12D18953DACFD7D68B775CA0E0DFC5` · [校验文件](SHA256.txt)
+- 构建文件 `modular-machinery-reborn-0.121.72.jar`
+- 文件大小 1,666,905 字节
+- [SHA-256](SHA256.txt) `7e9f8239f1e758b1bca45b65f241935bca12d18953dacfd7d68b775ca0e0dfc5`

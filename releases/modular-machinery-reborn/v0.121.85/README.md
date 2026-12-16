@@ -1,9 +1,7 @@
 # MMCER 0.121.85
 
-P05-07按原价/原精度与支持端口格点契约修复，包含普通/工厂/核心多份开工；前述四编号已完成所列支持范围，累计122/0/0。协议13。[修复与验证](../../../modular-machinery-reborn/docs/归档/开发记录/已完成-2026-11-06/修复记录-剩余G3-0.121.85-2026-11-05.md)。
+[更新内容与验证记录](../../../modular-machinery-reborn/docs/归档/版本记录/更新记录-0.121.85.md) · [版本索引](../README.md)
 
-Java17正式clean build/reobf成功，test NO-SOURCE；未游戏/部署/提交/推送。不承诺未知planner或任意复杂规模可完成搜索；超预算明确拒绝新付款。
-
-JAR（本地归档文件，不进入 Git），1,740,259字节。
-
-SHA-256 `E746FB102F6F8E854C60B903DD4103432E951BEAFB3ACF9AF7BF30102004F108`
+- 构建文件 `modular-machinery-reborn-0.121.85.jar`
+- 文件大小 1,740,259 字节
+- [SHA-256](SHA256.txt) `e746fb102f6f8e854c60b903dd4103432e951beafb3acf9af7bf30102004f108`

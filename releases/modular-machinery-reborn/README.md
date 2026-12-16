@@ -2,6 +2,10 @@
 
 当前源码 **0.128.1／协议 14**。这里记录本地构建说明与 SHA-256。公开的二进制版本见 [GitHub Releases](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases)。
 
+0.31.0 之后至 0.107.1 之前的部分开发版本见[迁移日志](../../modular-machinery-reborn/docs/归档/版本记录/迁移日志.md)。本地未找到对应版本的 JAR，表中只列有实物的归档。
+
+[当前发行版 0.128.1](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/tag/v0.128.1) · [校验方法](../README.md)。每个版本的校验文件只列该版本的正式 JAR。
+
 | 版本 | 说明与校验 |
 |---|---|
 | 0.128.1 | [构建记录](v0.128.1/README.md) |
@@ -130,6 +134,7 @@
 | 0.30.0 | [构建记录](v0.30.0/README.md) |
 | 0.29.0 | [构建记录](v0.29.0/README.md) |
 | 0.28.2 | [构建记录](v0.28.2/README.md) |
+| 0.28.1 | [构建记录](v0.28.1/README.md) |
 | 0.28.0 | [构建记录](v0.28.0/README.md) |
 | 0.27.1 | [构建记录](v0.27.1/README.md) |
 | 0.27.0 | [构建记录](v0.27.0/README.md) |
@@ -173,6 +178,7 @@
 | 0.5.1 | [构建记录](v0.5.1/README.md) |
 | 0.5.0 | [构建记录](v0.5.0/README.md) |
 | 0.4.4 | [构建记录](v0.4.4/README.md) |
+| 0.4.3 | [构建记录](v0.4.3/README.md) |
 | 0.4.2 | [构建记录](v0.4.2/README.md) |
 | 0.4.1 | [构建记录](v0.4.1/README.md) |
 | 0.4.0 | [构建记录](v0.4.0/README.md) |

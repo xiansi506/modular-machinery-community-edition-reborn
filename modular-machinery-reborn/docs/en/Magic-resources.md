@@ -112,7 +112,7 @@ ServerEvents.recipes(event => {
 
 ## Transactions and acceptance limits
 
-If a search reports **incomplete**, try a lower parallel limit and fewer ports. At large balances a single fractional Will or Ember cost may be too small to represent. The machine can try several copies together at the same unit price. When it cannot verify the port arrangement or exhausts its search budget, it makes no new payment. This message alone does not establish a shortage. [Verification notes](../归档/开发记录/已完成-2026-11-06/修复记录-剩余G3-0.121.85-2026-11-05.md)
+If a search reports **incomplete**, try a lower parallel limit and fewer ports. At large balances a single fractional Will or Ember cost may be too small to represent. The machine can try several copies together at the same unit price. When it cannot verify the port arrangement or exhausts its search budget, it makes no new payment. This message alone does not establish a shortage. [Transaction notes (Chinese)](../开发/资源事务契约.md)
 
 Reservations share the identity of the actual resource. Failed commits roll back executed steps, including the original distribution of Aura spots within a chunk. Overlapping environments that cannot commit safely fail and roll back. Tiny Will payments that cannot be represented at a very large balance are rejected to prevent free crafting.
 

@@ -1,1 +1,1 @@
-﻿C7B52AFC65850ED6EF6B1C9454138C9F4EA84470B421EAC352AE0F5EDCE5CCC2  modular_machinery_reborn-0.24.3.jar
+c7b52afc65850ed6ef6b1c9454138c9f4ea84470b421eac352ae0f5edce5ccc2  modular_machinery_reborn-0.24.3.jar

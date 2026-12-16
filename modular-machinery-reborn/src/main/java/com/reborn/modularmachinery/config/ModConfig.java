@@ -63,7 +63,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * {@code parallel-controller.normal.max-parallelism} for the first tier but
  * {@code parallel-controller.parallel-controller.reinforced.max-parallelism} for the second, and ever longer
  * duplications after that (the 0.20.0 jar's own generated file, kept at
- * {@code D:\.minecraft\versions\彩虹花园\config\modular_machinery_reborn-common.toml}, shows the nesting). Every
+ * {@code config/modular_machinery_reborn-common.toml}, shows the nesting). Every
  * key here is therefore defined with an explicit path list, so each definition is independent and cannot inherit a
  * neighbour's prefix. The tier enums themselves stay in code: a block's variants have to exist when blocks are
  * registered, and 1.20.1 forbids registering them later (D8). Only the numbers move to the config.

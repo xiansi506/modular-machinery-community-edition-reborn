@@ -1,8 +1,1 @@
-modular-machinery-reborn-0.107.2.jar
-bytes=1117435
-SHA256=4881CD92D7999AF542F27B3A2B58B56681C963E0A3687E9071930EBA3A5A44AF
-Minecraft=1.20.1
-Forge compile target=47.2.0
-Java=17
-Network protocol=2
-Deployment=not installed into game instance
+4881cd92d7999af542f27b3a2b58b56681c963e0a3687e9071930eba3a5a44af  modular-machinery-reborn-0.107.2.jar

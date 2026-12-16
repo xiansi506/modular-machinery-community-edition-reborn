@@ -35,12 +35,6 @@ logs/
 _mmce-src/
 ModularMachinery-Community-Edition-master.zip
 
-# ---- 与本模组无关的其他项目 ----
-rainbow-lotus/
-terra-plate-extension/
-botaniatweaks-*.jar
-项目日志-*.md
-
 # ---- IDE / 系统 ----
 .idea/
 *.iml
@@ -60,8 +54,17 @@ config/
 !modular-machinery-reborn/src/main/java/com/reborn/modularmachinery/config/
 !modular-machinery-reborn/src/main/java/com/reborn/modularmachinery/config/**
 README-工作区索引.md
+/工作区资料/
 
-# ---- 原始 Gradle 日志：噪音，不是证据（SUMMARY 文件才是证据）----
-_audit/**/*-raw-gradle.txt
-_audit/m6c-verify/green-run-0.28.2-raw-gradle-2.txt
-_audit/m6c-verify/green-run-0.28.2-raw-gradle-3.txt
+# 本地审计、内部交接与设计资料
+/_audit/
+/modular-machinery-reborn/docs/归档/开发记录/
+/modular-machinery-reborn/docs/归档/移植/
+/modular-machinery-reborn/docs/归档/专项/
+/modular-machinery-reborn/docs/归档/早期/
+/modular-machinery-reborn/docs/开发/交接-2026-10-23.md
+/modular-machinery-reborn/docs/开发/创作者工具计划.md
+/modular-machinery-reborn/docs/开发/后续移植计划.md
+/modular-machinery-reborn/docs/开发/无线能源仓贴图提示词-0.123.0.txt
+/modular-machinery-reborn/docs/开发/无线能源仓贴图生成说明-0.123.0.md
+/modular-machinery-reborn/docs/开发/设计稿/

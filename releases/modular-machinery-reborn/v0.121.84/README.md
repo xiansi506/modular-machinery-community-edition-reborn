@@ -1,9 +1,7 @@
 # MMCER 0.121.84
 
-P05-01/P05-02/P05-09按已选付款前安全拒绝策略完成指定离线范围修复；累计121/0/1，剩余P05-07继续。协议13，资源未变。[修复与验证](../../../modular-machinery-reborn/docs/归档/开发记录/已完成-2026-11-06/修复记录-剩余H-I-0.121.84-2026-11-05.md)。
+[更新内容与验证记录](../../../modular-machinery-reborn/docs/归档/版本记录/更新记录-0.121.84.md) · [版本索引](../README.md)
 
-Java17正式clean build/reobf成功，test NO-SOURCE；未游戏/部署/提交/推送。未知能力的直接配方写入及无收据目标自动推能现在受控拒绝，详见开发契约。
-
-JAR（本地归档文件，不进入 Git），1,726,902字节。
-
-SHA-256 `F27048BBE043BABF82CBA7A8D4896478CE8EFE9104FA71D5BFA7B3A882EA215B`
+- 构建文件 `modular-machinery-reborn-0.121.84.jar`
+- 文件大小 1,726,902 字节
+- [SHA-256](SHA256.txt) `f27048bbe043babf82cba7a8d4896478ce8efe9104fa71d5bfa7b3a882ea215b`

@@ -1,5 +1,7 @@
-# 0.121.52
+# MMCER 0.121.52
 
-Q1线程身份修复，第九批指定范围收口。1,641,033字节，协议12，SHA-256 `77D753ED1EFD950874CA52BE517A12B811B532FBAF4C059A86F4E643B3F45D7E`。
+[更新内容与验证记录](../../../modular-machinery-reborn/docs/归档/版本记录/更新记录-0.121.52.md) · [版本索引](../README.md)
 
-[修复及验证记录](../../../modular-machinery-reborn/docs/归档/开发记录/修复结果/修复记录-Q1-0.121.52-2026-11-04.md)。离线回归通过，实机/真实网络/GPU未验；未部署或推送。
+- 构建文件 `modular-machinery-reborn-0.121.52.jar`
+- 文件大小 1,641,033 字节
+- [SHA-256](SHA256.txt) `77d753ed1efd950874ca52be517a12b811b532fbaf4c059a86f4e643b3f45d7e`

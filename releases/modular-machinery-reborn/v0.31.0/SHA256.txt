@@ -1,1 +1,1 @@
-C61825E7DEBD2CBCCA33C4F9C5EF59EFF69D3AA7C25F600FDBADB51A61943C21  modular_machinery_reborn-0.31.0.jar  (the deployed artifact; the archive copy and the mods/ copy are byte-identical)
+c61825e7debd2cbcca33c4f9c5ef59eff69d3aa7c25f600fdbadb51a61943c21  modular_machinery_reborn-0.31.0.jar

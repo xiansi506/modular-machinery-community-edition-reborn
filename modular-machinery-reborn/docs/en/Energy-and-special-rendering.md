@@ -8,7 +8,7 @@ For a first test, [power a stone processor](Quickstart.md#add-power-or-use-scrip
 
 Use JSON integers for exact large values. The engine preserves unmodified energy values through settlement and caps the final draw at `Long.MAX_VALUE`. Modifier coefficients still use float arithmetic. JavaScript Number precision and standard Forge Energy int transfer limits still apply. [Precision notes](../归档/版本记录/修复记录-0.118.4.md)
 
-If an output hatch holds energy but cannot push it, try pulling from it with an external device. Automatic pushes require a known local source and a destination that confirms the transfer. A refused transfer leaves the source unchanged. Direct recipe writes also require permission and reliable recovery. External devices can still charge or drain the appropriate hatch through FE or long interfaces. The Flux Networks and Draconic Evolution bridges remain available. [Transfer checks](../归档/开发记录/已完成-2026-11-06/修复记录-剩余G3-0.121.85-2026-11-05.md)
+If an output hatch holds energy but cannot push it, try pulling from it with an external device. Automatic pushes require a known local source and a destination that confirms the transfer. A refused transfer leaves the source unchanged. Direct recipe writes also require permission and reliable recovery. External devices can still charge or drain the appropriate hatch through FE or long interfaces. The Flux Networks and Draconic Evolution bridges remain available. [Transaction notes (Chinese)](../开发/资源事务契约.md)
 
 ## Energy hatches
 

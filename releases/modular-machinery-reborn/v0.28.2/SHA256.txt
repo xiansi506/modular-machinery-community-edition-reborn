@@ -1,1 +1,1 @@
-288CA92200B7F4020C37E5F4CB5D1503B1B38D6BEA043FE71621B6C527A7169C  modular_machinery_reborn-0.28.2.jar  (the deployed artifact; build product hash equals this)
+288ca92200b7f4020c37e5f4cb5d1503b1b38d6bea043fe71621b6c527a7169c  modular_machinery_reborn-0.28.2.jar
