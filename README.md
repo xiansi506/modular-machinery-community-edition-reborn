@@ -1,5 +1,7 @@
 # Modular Machinery: Community Edition Reborn（MMCER）
 
+[![MMCER regression](https://github.com/xiansi506/modular-machinery-community-edition-reborn/actions/workflows/mmcer.yml/badge.svg?branch=main)](https://github.com/xiansi506/modular-machinery-community-edition-reborn/actions/workflows/mmcer.yml)
+
 为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **0.128.1**，通信协议 **14**。
 
 用 JSON 或 KubeJS 定义机器结构与加工配方，组合仓口、并行、工厂线程和升级系统，构建自己的工业流程。模组不内置机器和机器加工配方，仓库提供可选示例。

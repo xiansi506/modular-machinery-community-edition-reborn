@@ -1,0 +1,51 @@
+name: MMCER regression
+on:
+  push:
+    paths: ['modular-machinery-reborn/**', '.github/workflows/mmcer.yml']
+  pull_request:
+    paths: ['modular-machinery-reborn/**', '.github/workflows/mmcer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: modular-machinery-reborn
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.1.1'
+      - name: Validate quickstart recipe
+        run: >-
+          python3 skills/mmr-recipe-author/scripts/validate_recipe.py
+          examples/docs-quickstart/no-fe/data/tutorial/recipes/stone.json
+          --machine examples/docs-quickstart/no-fe/data/tutorial/machinery/stone_processor.json
+      - name: Build production mod
+        run: gradle --no-daemon --stacktrace clean build reobfJar
+      - name: Check production JAR isolation
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("build/reobfJar/output.jar") as jar:
+              names = jar.namelist()
+              assert "META-INF/mods.toml" in names
+              leaks = [n for n in names if "ReviewReloadTest" in n or n.endswith("/lightning_fixture.nbt")]
+              if leaks:
+                  raise SystemExit(f"Test fixtures in production JAR: {leaks}")
+          PY
+      - name: Run Forge GameTests
+        shell: bash
+        run: |
+          set -eo pipefail
+          gradle --no-daemon --stacktrace -I gametest.gradle runGameTestServer 2>&1 | tee "$RUNNER_TEMP/gametest.log"
+          grep -E 'All ([2-9]|[1-9][0-9]+) required tests passed' "$RUNNER_TEMP/gametest.log"

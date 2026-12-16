@@ -21,4 +21,8 @@
 
 [测试入口](../../gametest.gradle)只在此测试命令中加载 `src/gameTest`。正式构建不要传入这个初始化脚本。检查日志中的测试数量、失败数和构建结果。现有用例覆盖构造中断和监听器异常后的清理、同一管理器重试、物品报错字段及闪电档位摘要。界面、联机和真实 ME 网络需另行验证。
 
-[GitHub Actions 模板](../../ci/mmcer.yml)包含静态检查、正式构建和隔离测试。具有工作流写入权限的维护者可将它复制到仓库根目录的 `.github/workflows/mmcer.yml` 启用。仅存放在 `ci/` 时不会触发自动运行。
+## 自动回归
+
+[工作流](../../../.github/workflows/mmcer.yml)在推送或拉取请求涉及 `modular-machinery-reborn/` 或工作流自身时运行。也可在 [Actions 页面](https://github.com/xiansi506/modular-machinery-community-edition-reborn/actions/workflows/mmcer.yml)选择 **Run workflow** 手动触发。运行状态以对应提交的检查结果为准。
+
+Ubuntu 环境使用 Java 17 和 Gradle 8.1.1。先校验免供电示例，再构建正式包并检查 `build/reobfJar/output.jar` 是否混入测试类或结构夹具，最后单独运行 Forge GameTest，要求至少两项必测用例通过。工作流只读仓库，不发布版本。`ci/mmcer.yml` 是 0.128.1 发布时的历史模板，维护时以根目录的工作流为准。
