@@ -128,6 +128,16 @@ public final class WorldGhostPreview {
                         .setWriteMaskState(COLOR_WRITE)
                         .createCompositeState(false));
 
+        static final RenderType WRONG_BLOCK = RenderType.create(
+                "modular_machinery_reborn_wrong_block", DefaultVertexFormat.POSITION_COLOR_NORMAL,
+                VertexFormat.Mode.LINES, 4096, false, false, RenderType.CompositeState.builder()
+                        .setShaderState(RENDERTYPE_LINES_SHADER)
+                        .setLineState(new LineStateShard(java.util.OptionalDouble.of(3.0)))
+                        .setDepthTestState(NO_DEPTH_TEST)
+                        .setCullState(NO_CULL)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
+
         private GhostShards() {
             super("modular_machinery_reborn_ghost_shards", () -> { }, () -> { });
         }
@@ -246,7 +256,18 @@ public final class WorldGhostPreview {
                 continue;
             }
             BlockPos worldPos = attached.offset(rel);
-            if (matchesAny(matchers, level.getBlockState(worldPos))) {
+            if (!level.isLoaded(worldPos)) continue;
+            BlockState actual = level.getBlockState(worldPos);
+            if (matchesAny(matchers, actual)) {
+                continue;
+            }
+            // 实心错块会挡住内缩的虚影。标出整个格子，空位仍显示应放的方块。
+            if (!actual.isAir()) {
+                double x = worldPos.getX() - camera.x;
+                double y = worldPos.getY() - camera.y;
+                double z = worldPos.getZ() - camera.z;
+                LevelRenderer.renderLineBox(pose, buffers.getBuffer(GhostShards.WRONG_BLOCK),
+                        x, y, z, x + 1, y + 1, z + 1, 1F, 0.05F, 0.05F, 1F);
                 continue;
             }
             BlockState ghost = matchers.get(0).representativeState();
@@ -264,6 +285,7 @@ public final class WorldGhostPreview {
             pose.popPose();
         }
         buffers.endBatch(GHOST_TYPE);
+        buffers.endBatch(GhostShards.WRONG_BLOCK);
     }
 
     /**

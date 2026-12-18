@@ -137,14 +137,18 @@ public final class ModularMachineryJeiPlugin implements IModPlugin {
         registration.addGhostIngredientHandler(com.reborn.modularmachinery.client.RecipeEditorScreen.class,new RecipeEditorGhostHandler());
         registration.addGuiScreenHandler(com.reborn.modularmachinery.client.RecipeEditorScreen.class,screen -> {
             screen.prepareJeiLayout();
+            // JEI may cache this before Screen.init assigns width and height.
+            int width=screen.width>0?screen.width:net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledWidth();
+            int height=screen.height>0?screen.height:net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight();
+            var area=com.reborn.modularmachinery.client.RecipeEditorScreen.editorArea(width,height,true);
             return new mezz.jei.api.gui.handlers.IGuiProperties() {
             public Class<? extends net.minecraft.client.gui.screens.Screen> getScreenClass(){return screen.getClass();}
-            public int getGuiLeft(){return screen.editorArea().getX();}
+            public int getGuiLeft(){return area.getX();}
             public int getGuiTop(){return 0;}
-            public int getGuiXSize(){return screen.editorArea().getWidth();}
-            public int getGuiYSize(){return screen.height;}
-            public int getScreenWidth(){return screen.width;}
-            public int getScreenHeight(){return screen.height;}
+            public int getGuiXSize(){return area.getWidth();}
+            public int getGuiYSize(){return area.getHeight();}
+            public int getScreenWidth(){return width;}
+            public int getScreenHeight(){return height;}
             };
         });
     }

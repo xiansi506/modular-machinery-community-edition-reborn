@@ -1,6 +1,6 @@
 # 圆石加工机入门包
 
-**MMCER 0.128.1 · Minecraft 1.20.1 · Forge · Java 17**　[搭建教程](../../docs/使用说明.md) · [配方指南](../../docs/KJS-配方指南.md) · [English](../../docs/en/Quickstart.md)
+**MMCER 0.128.2 · Minecraft 1.20.1 · Forge · Java 17**　[搭建教程](../../docs/使用说明.md) · [配方指南](../../docs/KJS-配方指南.md) · [English](../../docs/en/Quickstart.md)
 
 ## 安装时三选一
 

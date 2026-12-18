@@ -1,6 +1,6 @@
 # MMCER 整合包开发教程
 
-**0.128.1 · Minecraft 1.20.1 · Forge · Java 17 · 协议 14**　[English](en/README.md) · [功能简介](简介.md) · [项目主页](../../README.md)
+**0.128.2 · Minecraft 1.20.1 · Forge · Java 17 · 协议 14**　[English](en/README.md) · [功能简介](简介.md) · [项目主页](../../README.md)
 
 欢迎来到 **Modular Machinery: Community Edition Reborn（MMCER）** 的中文教程导航！
 

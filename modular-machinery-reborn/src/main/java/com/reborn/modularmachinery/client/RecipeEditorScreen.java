@@ -167,9 +167,9 @@ public final class RecipeEditorScreen extends Screen {
         if (tab==2 && multiline.containsKey("source")) sourceDraft=multiline.get("source").getValue();
         syncDraft();
         fields.clear(); multiline.clear();
-        int sidebar=jeiLayout?Math.min(180,Math.max(104,width/4)):0;
-        panel=Math.min(Math.max(0,width-16),Math.max(200,Math.min(620,width-sidebar-24)));
-        left=jeiLayout?Math.max(8,(width-sidebar-panel)/2):(width-panel)/2;
+        Rect2i bounds=editorArea(width,height,jeiLayout);
+        panel=bounds.getWidth();
+        left=bounds.getX();
         label=Math.min(140,panel/3);
         canvasSlots.clear();
         if(advanced){
@@ -410,12 +410,19 @@ public final class RecipeEditorScreen extends Screen {
         }catch(RuntimeException error){message=String.valueOf(error.getMessage());}
     }
     public Rect2i editorArea(){return new Rect2i(left,0,panel,height);}
+    public static Rect2i editorArea(int width,int height,boolean jeiLayout){
+        int sidebar=jeiLayout?Math.min(180,Math.max(104,width/4)):0;
+        int panel=Math.min(Math.max(0,width-16),Math.max(200,Math.min(620,width-sidebar-24)));
+        int left=jeiLayout?Math.max(8,(width-sidebar-panel)/2):(width-panel)/2;
+        return new Rect2i(left,0,panel,height);
+    }
     /** Called by the actual JEI screen handler before it queries bounds. No JEI classes leak here. */
     public void prepareJeiLayout(){
         if(jeiLayout)return;
+        if(minecraft==null||font==null){jeiLayout=true;return;}
         if(!collect())savedValues=values();
         jeiLayout=true;
-        if(minecraft!=null&&font!=null)rebuild();
+        rebuild();
     }
     public void dropItem(ItemStack stack) {
         if(!accepts("item")||stack.isEmpty()||!collect())return;

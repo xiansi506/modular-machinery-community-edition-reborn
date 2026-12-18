@@ -1,6 +1,6 @@
 # Visual recipe editor
 
-For **MMCER 0.128.1 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Update both peers. In-game input, drag and drop, layout, and multiplayer acceptance are pending.
+For **MMCER 0.128.2 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Update both peers. In-game input, drag and drop, layout, and multiplayer acceptance are pending.
 
 ## Simple mode
 
@@ -13,7 +13,7 @@ Try adding **1 sand → 1 glass** to the [stone processor](Quickstart.md). Use a
 
 ## Advanced mode
 
-Use Advanced for explicit IDs, parallel limits, NBT, editable source or KubeJS. Duration here uses **ticks**. Both modes leave room for JEI on the right. Check JEI’s global overlay toggle if the list is hidden.
+Use Advanced for explicit IDs, parallel limits, NBT, editable source or KubeJS. Duration here uses **ticks**. Both modes leave room for JEI on the right. Check JEI’s global overlay toggle if the list is hidden. If a quick drag does nothing, hold the item briefly before dragging it to a slot.
 
 Open `/mm-recipe_editor` as a creative player with permission level 2, or `/mm-recipe_editor "namespace:machine"`. The console cannot open a player screen; holding the structure tool is unnecessary.
 
@@ -25,7 +25,7 @@ Open `/mm-recipe_editor` as a creative player with permission level 2, or `/mm-r
 
 JEI allows item, fluid and Mekanism gas drops onto the corresponding ID field. Item drops and the main-hand button retain typed NBT; they do not copy stack counts. Fluid/gas drops choose the resource, leaving the quantity under form control. Without JEI, use complete IDs or the item/tag/fluid/aura/will search list. Gas also accepts direct IDs. Input tags use `#forge:...`; select concrete outputs.
 
-The 0.128.1 form also supports [AE2 Lightning](Introduction.md#ae2-lightning-tech). Choose `high_voltage` or `extreme_high_voltage` in Search, enter a positive integer and select per-tick mode if needed. The 0.128.0 build requires Source for lightning.
+Since 0.128.1 the form has supported [AE2 Lightning](Introduction.md#ae2-lightning-tech). Choose `high_voltage` or `extreme_high_voltage` in Search, enter a positive integer and select per-tick mode if needed. The 0.128.0 build requires Source for lightning.
 
 The forms cover item, fluid, gas, energy, Mana, Aura, LP, Will, compressed air and Ember. Energy is always FE/t and supports nonnegative long values; fluid/gas use integer mB, air uses integer mL plus a separate bar condition, Will/Ember accept finite decimals, and other magic resources use integer raw units. Tick mode selects `gas_pertick` and `compressed_air_pertick` where required. Dependencies and runtime resource rules remain those in the [recipe guide](../KJS-配方指南.md), [magic guide](Magic-resources.md), and [PneumaticCraft/Embers guide](PneumaticCraft-and-Embers.md). An asterisk marks an absent dependency; server validation rejects it.
 
