@@ -153,6 +153,15 @@ public final class FactoryEngine {
         return this.recipeThreads.size();
     }
 
+    /** Count active ordinary jobs against the ordinary limit, excluding retained idle slots and cores. */
+    public int workingOrdinaryThreadCount() {
+        int count = 0;
+        for (FactoryThread thread : recipeThreads) {
+            if (thread.isWorking()) count++;
+        }
+        return count;
+    }
+
     /** How many threads are actually running a recipe right now. */
     public int workingThreadCount() {
         int count = 0;
@@ -511,8 +520,11 @@ public final class FactoryEngine {
         for (FactoryThread thread : List.copyOf(this.coreThreads.values())) {
             if (this.coreThreads.get(thread.threadName()) == thread) tickThread(thread);
         }
-        for (FactoryThread thread : this.recipeThreads) {
+        // A completion hook can reload the controller and replace the thread lists.
+        for (int i = 0; i < recipeThreads.size(); i++) {
+            FactoryThread thread = recipeThreads.get(i);
             tickThread(thread);
+            if (i >= recipeThreads.size() || recipeThreads.get(i) != thread) return;
         }
     }
 
@@ -528,7 +540,7 @@ public final class FactoryEngine {
             return;
         }
 
-        if (craft.inputBinding().group(this.host.ports(), craft.group()) == null) return; // Paid source unavailable: pause, never rebind.
+        if (craft.settled || craft.inputBinding().group(this.host.ports(), craft.group()) == null) return;
         HatchCollection ports = craft.inputBinding().scope(this.host.ports(), craft.group());
         RecipeModifiers modifiers = effectiveModifiers(thread, craft);
         craft.withDuration(craft.recipe().duration(modifiers));
@@ -618,13 +630,18 @@ public final class FactoryEngine {
             // Do not pay or emit the final tick again when finish is retried.
             return;
         }
-        // B8: finishCommands run after the outputs have been settled.
-        this.host.runRecipeCommands(thread, craft.recipe(), FactoryHost.PHASE_FINISH, 0);
-        this.host.onThreadFinished(thread);
-        // C2 收尾：产物已结算、完成命令已跑，重开工之前发 Finish——只读（旧版 TileFactoryController:305）。
-        MachineEvents.post(new FactoryRecipeFinishEvent(this.host.controller(), this.host.controller().machineId(),
-                craft.recipe(), craft.progress(), craft.duration(), craft.parallelism(), thread.ordinal()));
-        thread.scriptState().clearCraft();
+        // Listeners can still inspect the completed craft, but a synchronous save must not replay it.
+        craft.settled = true;
+        dirty = true;
+        try {
+            this.host.runRecipeCommands(thread, craft.recipe(), FactoryHost.PHASE_FINISH, 0);
+            this.host.onThreadFinished(thread);
+            MachineEvents.post(new FactoryRecipeFinishEvent(this.host.controller(), this.host.controller().machineId(),
+                    craft.recipe(), craft.progress(), craft.duration(), craft.parallelism(), thread.ordinal()));
+        } finally {
+            thread.clear();
+        }
+        if (thread.isCoreThread() ? coreThreads.get(thread.threadName()) != thread : !recipeThreads.contains(thread)) return;
         tryRestart(thread, craft);
     }
 
@@ -924,6 +941,34 @@ public final class FactoryEngine {
         this.createdCore = Math.max(this.createdCore, nextCore);
     }
 
+    /** Keep only engine-owned data while the controller has no usable port view. */
+    public static void copySavedState(CompoundTag from, CompoundTag to) {
+        for (String key : List.of("threadList", "coreThreadList", TAG_NEXT_ORDINARY_IDENTITY, TAG_NEXT_CORE_IDENTITY)) {
+            if (from.contains(key)) to.put(key, from.get(key).copy());
+        }
+    }
+
+    public static boolean hasSavedWork(CompoundTag tag) {
+        return savedWork(tag).findAny().isPresent();
+    }
+
+    private static java.util.stream.Stream<CompoundTag> savedWork(CompoundTag tag) {
+        return java.util.stream.Stream.of("threadList", "coreThreadList")
+                .flatMap(key -> tag.getList(key, CompoundTag.TAG_COMPOUND).stream())
+                .map(CompoundTag.class::cast).filter(entry -> entry.contains(FactoryThread.TAG_ACTIVE_RECIPE));
+    }
+
+    /** Do not partially restore a paused factory and silently drop a changed recipe. */
+    public static boolean canResume(CompoundTag tag, ResourceLocation owner,
+                                    java.util.function.Function<ResourceLocation, MachineRecipe> resolve) {
+        return savedWork(tag).allMatch(entry -> {
+            FactoryThread.SavedCraft saved = FactoryThread.load(entry);
+            MachineRecipe recipe = saved == null ? null : resolve.apply(saved.recipeId());
+            return recipe != null && recipe.belongsTo(owner)
+                    && recipe.canRestoreExecutionState(entry.getCompound("scriptExecution"));
+        });
+    }
+
     /** Snapshot-local migration starts at zero for legacy/malformed metadata; live high water is merged later. */
     private static int readHighWater(CompoundTag tag, String key) {
         return tag.contains(key, net.minecraft.nbt.Tag.TAG_INT) ? Math.max(0, tag.getInt(key)) : 0;
@@ -976,6 +1021,7 @@ public final class FactoryEngine {
      * <p>Mutability is confined to {@link #progress()}, which only the engine's own tick can advance.
      */
     public static final class ActiveCraft {
+        boolean settled;
 
         private final MachineRecipe recipe;
         private final ResourceLocation recipeId;

@@ -363,7 +363,10 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
     private RecipeModifiers activeScriptModifiers = RecipeModifiers.EMPTY;
     private MachineRecipe executionRecipeSource;
     private MachineRecipe executionRecipe;
+    private boolean finishingCraft;
+    private boolean tickingController;
     private CompoundTag pendingFactoryState;
+    @Nullable private ResourceLocation pausedFactoryMachine;
     private CompoundTag pendingExecutionState;
     private java.util.Set<BlockPos> formedPartOffsets = java.util.Set.of();
     private boolean formedPartSnapshotKnown;
@@ -634,11 +637,17 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         if (level.isClientSide) {
             return;
         }
-        be.postMachineTick(Phase.START);
+        if (be.tickingController) return;
+        be.tickingController = true;
         try {
-            com.reborn.modularmachinery.machine.PaidInputScope.run(be, () -> tickServer(level, pos, state, be));
+            be.postMachineTick(Phase.START);
+            try {
+                com.reborn.modularmachinery.machine.PaidInputScope.run(be, () -> tickServer(level, pos, state, be));
+            } finally {
+                be.postMachineTick(Phase.END);
+            }
         } finally {
-            be.postMachineTick(Phase.END);
+            be.tickingController = false;
         }
     }
 
@@ -708,8 +717,19 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
             java.util.Set<BlockPos> previousParts = be.formedPartOffsets;
             be.formed = match != null;
             be.machineId = match == null ? null : match.machine().id();
-            ResourceLocation owner = be.pausedCraftMachine != null ? be.pausedCraftMachine : previousMachine;
-            if (match == null && be.activeRecipeId != null && !be.factoryEnabled && owner != null) {
+            ResourceLocation owner = be.pausedFactoryMachine != null ? be.pausedFactoryMachine
+                    : be.pausedCraftMachine != null ? be.pausedCraftMachine : previousMachine;
+            if (match == null && owner != null && be.factoryBlock && (be.pausedFactoryMachine != null
+                    || be.factoryEnabled && (be.factoryEngine.isWorking()
+                    || be.pendingFactoryState != null && FactoryEngine.hasSavedWork(be.pendingFactoryState)))) {
+                // Capture once, before updateFactoryMode clears the live engine. Repeated failed
+                // inspections must never replace this paid snapshot with an empty engine.
+                if (be.pendingFactoryState == null) {
+                    be.pendingFactoryState = new CompoundTag();
+                    be.factoryEngine.save(be.pendingFactoryState);
+                }
+                be.pausedFactoryMachine = owner;
+            } else if (match == null && be.activeRecipeId != null && !be.factoryEnabled && owner != null) {
                 // No refund or replay of start effects. Recollect ports before resuming this batch.
                 be.pausedCraftMachine = owner;
             } else if (!java.util.Objects.equals(owner, be.machineId)) {
@@ -722,6 +742,7 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
                 be.pendingExecutionState = null;
                 be.factoryEngine.reset();
                 be.pendingFactoryState = null;
+                be.pausedFactoryMachine = null;
             }
             if (match != null) be.pausedCraftMachine = null;
             be.rotationSteps = match == null ? 0 : match.rotationSteps();
@@ -823,11 +844,24 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         // A factory controller does not run the single-craft state machine at all: it runs N independent
         // settlements instead. Everything above is shared (structure check, hatches, buses and modifiers, the
         // redstone gate), and everything below belongs to the one-craft-per-machine engine.
+        if (be.pausedFactoryMachine != null && (!be.factoryEnabled || be.pendingFactoryState == null
+                || !be.pausedFactoryMachine.equals(be.machineId)
+                || !FactoryEngine.canResume(be.pendingFactoryState, be.machineId, id -> be.recipeForMachine(level, id)))) {
+            be.status = ControllerStatus.NO_RECIPE;
+            be.recordStartFailureKey("craftcheck.failure.factory.paused");
+            be.recordTiming(tickStart, searchNanos);
+            return;
+        }
         if (be.factoryEnabled) {
             if (be.pendingFactoryState != null) {
                 CompoundTag pending = be.pendingFactoryState;
+                be.restoreFactoryThreads(pending);
                 be.pendingFactoryState = null;
-                be.loadFactoryThreads(pending);
+                if (be.pausedFactoryMachine != null) {
+                    be.pausedFactoryMachine = null;
+                    be.clearStartFailure();
+                    be.setChanged();
+                }
             }
             be.factoryEngine.tick();
             boolean working = be.factoryEngine.isWorking();
@@ -849,6 +883,13 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         }
 
         MachineRecipe recipe = be.resolveRecipe(level);
+        if (be.activeRecipeId != null && recipe == null) {
+            be.status = ControllerStatus.NO_RECIPE;
+            be.recordStartFailureKey("craftcheck.failure.recipe.paused");
+            be.recordTiming(tickStart, searchNanos);
+            return;
+        }
+        if ("craftcheck.failure.recipe.paused".equals(be.startFailureKey)) be.clearStartFailure();
         if (recipe != null) {
             // The original's recipeResearchRetryCounter only grew while the asynchronous search returned no
             // context; a successful search left it alone. This projection's search is synchronous and runs every
@@ -1117,17 +1158,20 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
             }
             // C2: after the outputs were settled and before the craft's state is cleared, so a listener sees the
             // finished craft's recipe, max progress and parallelism rather than the next idle tick.
-            be.postRecipeFinish(recipe);
-            // B8: finishCommands run after the outputs have been settled, even when one output's chance roll
-            // failed to place anything -- the original's finishCrafting reached its command list regardless.
-            be.runRecipeCommands(recipe, RecipeCommands.Phase.FINISH, 0);
-            be.scriptState.clearCraft();
-            be.progress = 0;
-            be.activeRecipeId = null;
-            be.activeGroupId = null;
-            be.activeInputBinding = InputGroupBinding.manual();
-            be.activeCraftModifiers = null;
-            be.status = ControllerStatus.IDLE;
+            be.finishingCraft = true;
+            be.setChanged();
+            try {
+                be.postRecipeFinish(recipe);
+                be.runRecipeCommands(recipe, RecipeCommands.Phase.FINISH, 0);
+            } finally {
+                // A callback may have loaded a new state on this same block entity.
+                if (be.finishingCraft) {
+                    be.finishingCraft = false;
+                    be.scriptState.clearCraft();
+                    be.abortCraft();
+                    be.status = ControllerStatus.IDLE;
+                }
+            }
             // A12: the original's enable-full-data-sync, on the finish half (TileMachineController.java:299-306).
             be.syncFullDataIfEnabled();
         }
@@ -1616,6 +1660,9 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
 
     private void abortCraft() {
         this.pausedCraftMachine = null;
+        this.pendingExecutionState = null;
+        this.executionRecipeSource = null;
+        this.executionRecipe = null;
         if (this.progress != 0 || this.activeRecipeId != null) {
             this.progress = 0;
             this.activeRecipeId = null;
@@ -1776,25 +1823,12 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
     @Nullable
     private MachineRecipe resolveRecipe(Level level) {
         if (this.activeRecipeId != null) {
-            return level.getRecipeManager().byKey(this.activeRecipeId)
-                    .filter(recipe -> recipe instanceof MachineRecipe)
-                    .map(recipe -> {
-                        MachineRecipe source = (MachineRecipe) recipe;
-                        if (!level.isClientSide && executionRecipe == null
-                                && (!source.belongsTo(this.machineId) || pendingExecutionState == null
-                                    || !source.canRestoreExecutionState(pendingExecutionState))) {
-                            // Legacy saves have no definition proof either. Cancel instead of applying
-                            // paid trigger indices/frozen catalyst benefits to a different recipe layout.
-                            abortCraft();
-                            pendingExecutionState = null;
-                            executionRecipe = null;
-                            executionRecipeSource = null;
-                            scriptState.clearCraft();
-                            return null;
-                        }
-                        return executionCopyOf(source);
-                    })
-                    .orElse(null);
+            // Like factory threads, a live batch owns its execution copy across data reloads.
+            if (executionRecipe != null && activeRecipeId.equals(executionRecipe.getId())) return executionRecipe;
+            MachineRecipe source = recipeForMachine(level, activeRecipeId);
+            if (source == null || (!level.isClientSide && (pendingExecutionState == null
+                    || !source.canRestoreExecutionState(pendingExecutionState)))) return null;
+            return executionCopyOf(source);
         }
         return this.findRecipe(level);
     }
@@ -2142,7 +2176,8 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
             com.reborn.modularmachinery.recipe.FluidRequirement.FAILURE_FLUID_INPUT,
             com.reborn.modularmachinery.recipe.FluidRequirement.FAILURE_FLUID_OUTPUT_SPACE,
             com.reborn.modularmachinery.recipe.EnergyRequirement.FAILURE_ENERGY_INPUT,
-            com.reborn.modularmachinery.recipe.EnergyRequirement.FAILURE_ENERGY_OUTPUT_SPACE);
+            com.reborn.modularmachinery.recipe.EnergyRequirement.FAILURE_ENERGY_OUTPUT_SPACE,
+            "craftcheck.failure.factory.paused", "craftcheck.failure.recipe.paused");
 
     /**
      * The sentinel index meaning "no failure". {@link #failureIndex} returns it for {@code null} and
@@ -2488,14 +2523,12 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
      * The factory's whole thread list, serialised the way the original's {@code writeCustomNBT} did — the keys
      * {@code threadList} and {@code coreThreadList}, one entry per thread.
      *
-     * <p>The original returned early when the structure was not formed, so a non-formed controller wrote no
-     * threads; this does the same, which is also why a torn-down factory loses its threads rather than keeping
-     * stale ones to resume.
+     * <p>While unformed, keep the captured paid batch and its owner, never the reset live engine.
      */
     public void saveFactoryThreads(CompoundTag tag) {
         if (pendingFactoryState != null) {
-            if (pendingFactoryState.contains("threadList")) tag.put("threadList", pendingFactoryState.get("threadList").copy());
-            if (pendingFactoryState.contains("coreThreadList")) tag.put("coreThreadList", pendingFactoryState.get("coreThreadList").copy());
+            FactoryEngine.copySavedState(pendingFactoryState, tag);
+            if (pausedFactoryMachine != null) tag.putString("pausedFactoryMachine", pausedFactoryMachine.toString());
             return;
         }
         if (this.factoryEnabled && this.formed) {
@@ -2504,14 +2537,27 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
     }
 
     /**
-     * Restores the factory threads a save wrote. Called from {@link #load} before the structure has been
-     * re-checked, so the recipe lookup goes through the live recipe manager when the level is available.
+     * Defer paid snapshots until the structure and recipe definitions are available again.
      */
     public void loadFactoryThreads(CompoundTag tag) {
-        if (this.level == null) {
-            this.pendingFactoryState = tag.copy();
+        pausedFactoryMachine = factoryBlock && tag.contains("pausedFactoryMachine")
+                ? ResourceLocation.tryParse(tag.getString("pausedFactoryMachine")) : null;
+        pendingFactoryState = null;
+        if (factoryBlock && formed && machineId != null && pausedFactoryMachine == null
+                && FactoryEngine.hasSavedWork(tag) && (level == null || !level.isClientSide
+                && !FactoryEngine.canResume(tag, machineId, id -> recipeForMachine(level, id)))) {
+            pausedFactoryMachine = machineId;
+        }
+        if (this.level == null || pausedFactoryMachine != null) {
+            factoryEngine.reset();
+            pendingFactoryState = new CompoundTag();
+            FactoryEngine.copySavedState(tag, pendingFactoryState);
             return;
         }
+        restoreFactoryThreads(tag);
+    }
+
+    private void restoreFactoryThreads(CompoundTag tag) {
         this.factoryEngine.load(tag, id -> {
             Level level = this.level;
             if (level == null || id == null) {
@@ -2849,11 +2895,23 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         if (startFailureKey != null) {
             tag.putString("startFailure", startFailureKey);
         }
+        if (finishingCraft) {
+            tag.remove("activeRecipe");
+            tag.remove("scriptExecution");
+            tag.remove("activeModifiers");
+            tag.remove("activeGroupId");
+            tag.remove("inputGroupBinding");
+            tag.getCompound("scriptState").remove("modifiers");
+            tag.putInt("progress", 0);
+            tag.putInt("activeParallelism", 1);
+            tag.putInt("status", ControllerStatus.IDLE.ordinal());
+        }
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        finishingCraft = false;
         lockedRecipe = tag.contains("lockedRecipe", Tag.TAG_STRING)
                 ? ResourceLocation.tryParse(tag.getString("lockedRecipe")) : null;
         if (tag.hasUUID("paidInputIdentity")) paidInputIdentity = tag.getUUID("paidInputIdentity");

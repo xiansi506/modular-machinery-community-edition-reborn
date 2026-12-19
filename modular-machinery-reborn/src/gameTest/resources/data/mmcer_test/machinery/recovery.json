@@ -1,0 +1,11 @@
+{
+  "registryname": "mmcer_test:recovery", "localizedname": "Recovery", "requires-blueprint": false,
+  "has-factory": true, "max-threads": 1, "core-threads": [{"name":"stone","recipes":["mmcer_test:stone"]}],
+  "parallelizable": true, "internal-parallelism": 7, "max-parallelism": 7,
+  "parts": [
+    {"x":0,"y":0,"z":-1,"elements":"modular_machinery_reborn:upgrade_bus[type=normal]"},
+    {"x":-1,"y":0,"z":0,"elements":"modular_machinery_reborn:item_input_hatch"},
+    {"x":1,"y":0,"z":0,"elements":"modular_machinery_reborn:item_output_hatch"},
+    {"x":0,"y":-1,"z":0,"elements":"modular_machinery_reborn:energy_input_hatch"}
+  ]
+}

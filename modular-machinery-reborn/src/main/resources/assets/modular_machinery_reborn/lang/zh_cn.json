@@ -299,6 +299,8 @@
   "block.modular_machinery_reborn.fluid_output_hatch_vacuum": "真空流体输出仓",
   "craftcheck.failure.interface.number.notequal": "智能数据接口输入的数值不同！",
   "craftcheck.failure.item.input": "缺少物品输入！",
+  "craftcheck.failure.recipe.paused": "加工已暂停。请恢复开工时的配方，已扣料的任务会继续。",
+  "craftcheck.failure.factory.paused": "工厂已暂停。请恢复原机器及配方定义，已扣料的任务将继续。",
   "craftcheck.failure.inputgroup.unavailable": "已付加工的输入来源不可用，或旧存档组号无法唯一确定来源。加工状态已保留，不会改扣其他缓冲。",
   "craftcheck.failure.parallel.search_incomplete": "小数资源并行搜索超出已证明的工作范围。未启动或支付新加工，请降低并行上限。",
   "craftcheck.failure.item.output.space": "没有足够的库存空间用于物品输出！",

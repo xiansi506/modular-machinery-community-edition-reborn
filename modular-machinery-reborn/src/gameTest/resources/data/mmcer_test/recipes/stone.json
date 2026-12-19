@@ -1,0 +1,9 @@
+{
+  "type": "modular_machinery_reborn:machine", "machine": "mmcer_test:recovery",
+  "recipeTime": 100, "max-parallelism": 4,
+  "requirements": [
+    {"type":"item","io-type":"input","item":"minecraft:cobblestone","amount":1},
+    {"type":"energy","io-type":"input","energyPerTick":2},
+    {"type":"item","io-type":"output","item":"minecraft:stone","amount":1}
+  ]
+}

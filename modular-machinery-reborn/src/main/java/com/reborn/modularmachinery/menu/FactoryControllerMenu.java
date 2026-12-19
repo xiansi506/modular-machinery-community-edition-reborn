@@ -174,7 +174,7 @@ public final class FactoryControllerMenu extends AbstractContainerMenu {
                 case DATA_FORMED -> machine.isFormed() ? 1 : 0;
                 case DATA_REDSTONE_STOPPED -> machine.isRedstoneStopped() ? 1 : 0;
                 case DATA_HAS_BLUEPRINT_MACHINE -> machine.blueprintMachineId() != null ? 1 : 0;
-                case DATA_ORDINARY_THREADS -> machine.factoryEngine().ordinaryThreadCount();
+                case DATA_ORDINARY_THREADS -> machine.factoryEngine().workingOrdinaryThreadCount();
                 case DATA_CORE_THREADS -> machine.factoryEngine().coreThreadCount();
                 case DATA_MAX_THREADS -> machine.factoryMaxThreads();
                 case DATA_TOTAL_THREADS -> machine.factoryThreads().size();

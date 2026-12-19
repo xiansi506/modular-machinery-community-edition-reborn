@@ -1,0 +1,1 @@
+{"name":"mmcer_test:energy","compatible-machines":["mmcer_test:recovery"],"modifiers":[{"target":"energy","io":"input","operation":1,"multiplier":0.5}]}

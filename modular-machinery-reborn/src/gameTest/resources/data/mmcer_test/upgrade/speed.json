@@ -1,0 +1,1 @@
+{"name":"mmcer_test:speed","compatible-machines":["mmcer_test:recovery"],"modifiers":[{"target":"duration","io":"input","operation":1,"multiplier":0.5}]}

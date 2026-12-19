@@ -310,11 +310,13 @@ public final class FactoryThread {
         tag.put("scriptState", scriptState.save());
         tag.putBoolean("hasScriptRecipes", scriptRecipes);
         if (scriptRecipes) { var ids = new net.minecraft.nbt.ListTag(); recipeSet.forEach(id -> ids.add(net.minecraft.nbt.StringTag.valueOf(id.toString()))); tag.put("scriptRecipes", ids); }
-        tag.putString(TAG_STATUS, this.active == null ? "idle" : "crafting");
+        boolean pending = active != null && !active.settled;
+        if (active != null && active.settled) tag.getCompound("scriptState").remove("modifiers");
+        tag.putString(TAG_STATUS, pending ? "crafting" : "idle");
         if (this.coreThread && this.threadName != null) {
             tag.putString(TAG_CORE_THREAD_NAME, this.threadName);
         }
-        if (this.active != null) {
+        if (pending) {
             tag.putString(TAG_ACTIVE_RECIPE, this.active.recipeId().toString());
             tag.putInt(TAG_PROGRESS, this.active.progress());
             tag.putInt(TAG_GROUP_ID, this.active.group());

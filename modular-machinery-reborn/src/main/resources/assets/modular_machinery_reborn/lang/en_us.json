@@ -299,6 +299,8 @@
   "block.modular_machinery_reborn.fluid_output_hatch_vacuum": "Vacuum Fluid Output Hatch",
   "craftcheck.failure.interface.number.notequal": "Different values for Smart Data Interface inputs!",
   "craftcheck.failure.item.input": "Missing input item!",
+  "craftcheck.failure.recipe.paused": "Work paused. Restore the original recipe to resume the paid batch.",
+  "craftcheck.failure.factory.paused": "Factory paused. Restore the original machine and recipes to resume paid work.",
   "craftcheck.failure.inputgroup.unavailable": "The paid input source is unavailable or its legacy group is ambiguous. Work is preserved and will not use another buffer.",
   "craftcheck.failure.parallel.search_incomplete": "The fractional parallel search exceeds its proven work range. No new craft was started or paid; lower the parallel ceiling.",
   "craftcheck.failure.item.output.space": "Not enough inventory space for item output(s)!",

@@ -261,22 +261,14 @@ public final class MachineLoader extends SimpleJsonResourceReloadListener {
                     String.join(", ", withoutController), displayDirectory());
         }
 
-        // M6e: a machine that asks for a factory needs a factory controller block, and that block could only be
-        // registered during mod construction from the config directory. A definition that arrives from a data
-        // pack alone therefore cannot have one however loudly it asks — and saying so is the loud half of the
-        // rule. This runs here rather than inside readMachine because readMachine touches no registry, which is
-        // what lets the offline harness drive it without a world.
+        // Data packs can use the generic factory controller without a dedicated block.
         for (MachineDefinition definition : loaded.values()) {
             if (!definition.hasFactory() || ModBlocks.hasFactoryController(definition.id())) {
                 continue;
             }
-            LOGGER.warn("[{}] {} declares has-factory, but no factory controller block was registered for it, "
-                            + "so this machine can never run as a factory. Put a declaration in {} naming it and "
-                            + "relaunch: {{\"registryname\": \"{}\", \"has-factory\": true}}. A data pack cannot "
-                            + "create blocks — they are registered before any pack is read (see D8/D15 in "
-                            + "移植方案-v2.md).",
-                    ModularMachineryReborn.MOD_ID, definition.id(), displayDirectory(),
-                    definition.id().getPath());
+            LOGGER.info("[{}] {} uses the generic factory_controller. To register a dedicated factory "
+                            + "controller, add a machine declaration in {} and restart.",
+                    ModularMachineryReborn.MOD_ID, definition.id(), displayDirectory());
         }
 
         // M6d-b: a machine that declares no interface type cannot answer an interface_number_input
