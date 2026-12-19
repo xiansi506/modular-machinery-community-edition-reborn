@@ -1,6 +1,6 @@
 # Modular Machinery: Community Edition Reborn（MMCER）
 
-**Minecraft 1.20.1 / Forge / Java 17 · 0.128.2 · 协议 14**
+**Minecraft 1.20.1 / Forge / Java 17 · 0.128.3 · 协议 14**
 
 自定义多方块机械框架，支持结构、配方、并行、工厂线程、升级和资源联动。[项目主页与联动清单](../README.md) · [中文简介](docs/简介.md) · [English](docs/en/Introduction.md)。
 
@@ -26,6 +26,8 @@
 | 全部资料 | [教程目录](docs/README.md) · [English](docs/en/README.md) |
 
 使用创作工具需要创造模式和权限等级 2。保存后从服务端取回文件，按[安装说明](docs/安装与重载.md#文件应该放哪里)放入对应目录，再执行 `/reload`。
+
+0.128.3 普通机器缺仓时暂停，修好原结构后继续加工。编辑器会指出缺失的方向或输出物品。[版本记录](docs/归档/版本记录/更新记录-0.128.3.md)
 
 0.128.2 修复配方编辑器首次打开时 JEI 列表可能为空的问题。机器投影仪会用红框标出当前层放错的方块。[版本记录](docs/归档/版本记录/更新记录-0.128.2.md)
 

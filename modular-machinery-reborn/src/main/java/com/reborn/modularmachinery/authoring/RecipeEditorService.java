@@ -88,7 +88,12 @@ public final class RecipeEditorService {
                 RecipeEditorStatePacket.sendTo(player,state(session,"saved",saved.getFileName().toString()),false);
             }
         } catch (Exception error) {
-            RecipeEditorStatePacket.sendTo(player,state(session,"error",String.valueOf(error.getMessage())),false);
+            JsonObject reply = state(session,"error",String.valueOf(error.getMessage()));
+            if (error instanceof RecipeDocument.MissingText missing && missing.index >= 0) {
+                reply.addProperty("missingField", missing.field);
+                reply.addProperty("requirementIndex", missing.index);
+            }
+            RecipeEditorStatePacket.sendTo(player,reply,false);
         }
     }
     public static JsonObject state(Session session, String kind, String message) {

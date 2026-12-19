@@ -1,6 +1,8 @@
 # 圆石加工机入门包
 
-**MMCER 0.128.2 · Minecraft 1.20.1 · Forge · Java 17**　[搭建教程](../../docs/使用说明.md) · [配方指南](../../docs/KJS-配方指南.md) · [English](../../docs/en/Quickstart.md)
+**MMCER 0.128.3 · Minecraft 1.20.1 · Forge · Java 17**　[搭建教程](../../docs/使用说明.md) · [配方指南](../../docs/KJS-配方指南.md) · [English](../../docs/en/Quickstart.md)
+
+> **拆仓前先停料。** 等当前加工结束，取走成品，再拆仓室。从 0.128.3 起，这台机器加工中拆掉输出仓会暂停。保留控制器并装回原仓室即可继续，无需再投一份圆石。
 
 ## 安装时三选一
 

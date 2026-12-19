@@ -198,28 +198,39 @@ public final class RecipeDocument {
         catch (ArithmeticException e) { throw new IllegalArgumentException(key + " must be an integer in " + min + ".." + max); }
     }
 
-    private static String requiredText(JsonObject object, String key, String path) {
+    static final class MissingText extends IllegalArgumentException {
+        final String field;
+        final int index;
+
+        MissingText(String field, int index) {
+            super((index < 0 ? "" : "requirements[" + index + "].") + field + " must be a non-empty string");
+            this.field = field;
+            this.index = index;
+        }
+    }
+
+    private static String requiredText(JsonObject object, String key, int index) {
         JsonElement value = object.get(key);
         if (!(value instanceof JsonPrimitive p) || !p.isString() || p.getAsString().isBlank())
-            throw new IllegalArgumentException(path + key + " must be a non-empty string");
+            throw new MissingText(key, index);
         return value.getAsString();
     }
 
     static void checkFields(JsonObject root) {
-        requiredText(root, "type", "");
+        requiredText(root, "type", -1);
         String problem = formStructureError(root);
         if (problem != null) throw new IllegalArgumentException(problem);
         if (!root.has("requirements")) return;
-        int i = 0;
-        for (JsonElement element : root.getAsJsonArray("requirements")) {
-            JsonObject req = element.getAsJsonObject();
-            String path = "requirements[" + i++ + "].";
-            String io = requiredText(req, "io-type", path);
+        JsonArray rows = root.getAsJsonArray("requirements");
+        for (int i = 0; i < rows.size(); i++) {
+            JsonObject req = rows.get(i).getAsJsonObject();
+            String path = "requirements[" + i + "].";
+            String io = requiredText(req, "io-type", i);
             if ("item".equals(kind(req)) && "output".equalsIgnoreCase(io)
-                    && requiredText(req, "item", path).startsWith("#"))
+                    && requiredText(req, "item", i).startsWith("#"))
                 throw new IllegalArgumentException(path + "item requires a concrete output, not a tag");
             if ("lightning".equals(kind(req))) {
-                requiredText(req, "tier", path);
+                requiredText(req, "tier", i);
                 if (!req.has("amount")) throw new IllegalArgumentException(path + "amount is required");
                 integer(req, "amount", 1, Long.MAX_VALUE);
             }

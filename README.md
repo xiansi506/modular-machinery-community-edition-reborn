@@ -2,11 +2,11 @@
 
 [![MMCER regression](https://github.com/xiansi506/modular-machinery-community-edition-reborn/actions/workflows/mmcer.yml/badge.svg?branch=main)](https://github.com/xiansi506/modular-machinery-community-edition-reborn/actions/workflows/mmcer.yml)
 
-为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **0.128.2**，通信协议 **14**。
+为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **0.128.3**，通信协议 **14**。
 
 用 JSON 或 KubeJS 定义机器结构与加工配方，组合仓口、并行、工厂线程和升级系统，构建自己的工业流程。模组不内置机器和机器加工配方，仓库提供可选示例。
 
-**[下载 MMCER 0.128.2](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/download/v0.128.2/modular-machinery-reborn-0.128.2.jar)** · [SHA-256](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/download/v0.128.2/SHA256.txt) · [发行说明](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/tag/v0.128.2)
+**[下载 MMCER 0.128.3](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/download/v0.128.3/modular-machinery-reborn-0.128.3.jar)** · [SHA-256](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/download/v0.128.3/SHA256.txt) · [发行说明](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/tag/v0.128.3)
 
 ## 整合包作者从这里开始
 
@@ -68,6 +68,8 @@
 
 - [最新公开版](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/latest) · [所有发行版](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases) · [各版本校验记录](releases/modular-machinery-reborn/README.md)。源码和开发归档可能领先于公开发行版。
 - 客户端与服务端使用相同版本；新增专属控制器等注册内容需要重启，普通定义按教程重载。
+- 0.128.3 普通机器缺仓时暂停，修好原结构后继续加工。编辑器会指出缺失的方向或输出物品。[版本记录](modular-machinery-reborn/docs/归档/版本记录/更新记录-0.128.3.md)
+
 - 0.128.2 修复配方编辑器首次打开时 JEI 列表可能为空的问题。机器投影仪会用红框标出当前层放错的方块。[版本记录](modular-machinery-reborn/docs/归档/版本记录/更新记录-0.128.2.md)
 - 无线仓新贴图目前仅为设计稿，未接入游戏。
 

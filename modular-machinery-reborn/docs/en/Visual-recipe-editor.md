@@ -1,6 +1,6 @@
 # Visual recipe editor
 
-For **MMCER 0.128.2 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Update both peers. In-game input, drag and drop, layout, and multiplayer acceptance are pending.
+For **MMCER 0.128.3 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Update both peers. In-game input, drag and drop, layout, and multiplayer acceptance are pending.
 
 ## Simple mode
 

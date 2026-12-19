@@ -274,6 +274,8 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
     /** The recipe currently being crafted, kept so a running craft is not re-matched away from it. */
     @Nullable
     private ResourceLocation activeRecipeId;
+    /** Owner of a paid single craft while the controller has no matching structure. */
+    @Nullable private ResourceLocation pausedCraftMachine;
     /** Player selection for future batches, persisted separately from paid work. */
     @Nullable private ResourceLocation lockedRecipe;
 
@@ -706,7 +708,11 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
             java.util.Set<BlockPos> previousParts = be.formedPartOffsets;
             be.formed = match != null;
             be.machineId = match == null ? null : match.machine().id();
-            if (!java.util.Objects.equals(previousMachine, be.machineId)) {
+            ResourceLocation owner = be.pausedCraftMachine != null ? be.pausedCraftMachine : previousMachine;
+            if (match == null && be.activeRecipeId != null && !be.factoryEnabled && owner != null) {
+                // No refund or replay of start effects. Recollect ports before resuming this batch.
+                be.pausedCraftMachine = owner;
+            } else if (!java.util.Objects.equals(owner, be.machineId)) {
                 // Paid work belongs to the machine that started it, even when a different definition can
                 // immediately form here. Clear both live engines and deferred saved work before callbacks
                 // or the new machine's first tick can observe/revive the previous owner's batch.
@@ -717,6 +723,7 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
                 be.factoryEngine.reset();
                 be.pendingFactoryState = null;
             }
+            if (match != null) be.pausedCraftMachine = null;
             be.rotationSteps = match == null ? 0 : match.rotationSteps();
             if (match != null) be.rememberStructureSelection(match.machine(), match.rotationSteps());
             else be.structureSelectionKnown = false;
@@ -799,7 +806,7 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
             be.status = be.chunkUnloaded(level, pos) ? ControllerStatus.CHUNK_UNLOADED
                     : ControllerStatus.MISSING_STRUCTURE;
             be.clearStartFailure();
-            be.abortCraft();
+            if (be.pausedCraftMachine == null) be.abortCraft();
             be.parallelCeiling = 1;
             be.recordTiming(tickStart, searchNanos);
             return;
@@ -807,7 +814,7 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
 
         if (be.redstoneStopped) {
             // Pause the paid batch just as the factory gate does. A signal must not discard one-shot
-            // inputs, delayed-payment state, progress or frozen modifiers; structure loss still aborts above.
+            // inputs, delayed-payment state, progress or frozen modifiers.
             be.recordTiming(tickStart, searchNanos);
             return;
         }
@@ -1608,6 +1615,7 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
     }
 
     private void abortCraft() {
+        this.pausedCraftMachine = null;
         if (this.progress != 0 || this.activeRecipeId != null) {
             this.progress = 0;
             this.activeRecipeId = null;
@@ -2806,6 +2814,8 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         if (machineId != null) {
             tag.putString("machine", machineId.toString());
         }
+        if (!formed && activeRecipeId != null && pausedCraftMachine != null)
+            tag.putString("pausedCraftMachine", pausedCraftMachine.toString());
         // A11: the original wrote this as a UUID string under "owner" (TileMultiblockMachineController:1415-1417).
         ControllerSecurity.putOwner(tag, this.owner);
         // C2b：失败原因字符串。既进存档（重进世界后界面仍显示第三方给的理由）也进 update tag（同步）。
@@ -2885,6 +2895,8 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
             }
         }
         activeRecipeId = tag.contains("activeRecipe") ? ResourceLocation.tryParse(tag.getString("activeRecipe")) : null;
+        pausedCraftMachine = !formed && activeRecipeId != null && tag.contains("pausedCraftMachine")
+                ? ResourceLocation.tryParse(tag.getString("pausedCraftMachine")) : null;
         // M6e. A factory controller is a factory by virtue of its block plus the formed machine, and the
         // definition is available here, so the mode can be restored before the first tick. That matters: the
         // engine's thread list must not be read as "single-craft" state in the tick between load and the first

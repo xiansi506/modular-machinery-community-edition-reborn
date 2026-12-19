@@ -1,6 +1,6 @@
 # Magic resources: Botania, Nature’s Aura and Blood Magic 3
 
-For **MMCER 0.128.2 / Minecraft 1.20.1 / Forge**, protocol **14**. Installing an optional integration registers its hatches and requirement types. API checks used **Botania 1.20.1-455-FORGE**, **Nature’s Aura 39.4** and **Blood Magic 3.3.8-50**. Install the dependencies for each integration you choose.
+For **MMCER 0.128.3 / Minecraft 1.20.1 / Forge**, protocol **14**. Installing an optional integration registers its hatches and requirement types. API checks used **Botania 1.20.1-455-FORGE**, **Nature’s Aura 39.4** and **Blood Magic 3.3.8-50**. Install the dependencies for each integration you choose.
 
 Custom machines can consume and produce these resources. This does not import recipes from third-party machines such as the Blood Altar. Choose [one example pack](../../examples/magic-resources/README.md) and test one cobblestone first. The Botania example consumes 1,000 Mana, the Nature’s Aura example consumes 100 Overworld Aura, and the Blood Magic example consumes 100 LP and produces 0.25 default Will. Each produces one stone in 100 ticks without FE.
 

@@ -96,12 +96,22 @@ public final class RecipeEditorScreen extends Screen {
         }
         else if (kind.equals("saved")) { checkedSource=""; message=tr("saved",state.get("message").getAsString()).getString(); }
         else if(kind.equals("valid")){dirty();message=tr("needsValidation").getString();}
-        else message=state.get("message").getAsString();
+        else message=validationMessage(state);
         // 屏幕上的草稿未被任何一方验证过：导出必须保持关闭，提示也按“待校验”给。
         if (stale) dirty();
         rebuild();
     }
     public static boolean reviewMatches(JsonObject state,String id,String source,RecipeDocument.Format format){return state.has("reviewedId")&&id.equals(state.get("reviewedId").getAsString())&&source.equals(state.get("reviewedSource").getAsString())&&format.name().equals(state.get("reviewedFormat").getAsString());}
+    private static String validationMessage(JsonObject reply) {
+        String fallback = reply.get("message").getAsString();
+        if (!reply.has("missingField") || !reply.has("requirementIndex")) return fallback;
+        int index = reply.get("requirementIndex").getAsInt();
+        return switch (reply.get("missingField").getAsString()) {
+            case "io-type" -> tr("missingDirection", index + 1, index).getString();
+            case "item" -> tr("missingOutputItem", index + 1, index).getString();
+            default -> fallback;
+        };
+    }
     private JsonArray requirements() {
         if (!root.has("requirements")) root.add("requirements",new JsonArray());
         return root.getAsJsonArray("requirements");
@@ -244,7 +254,9 @@ public final class RecipeEditorScreen extends Screen {
             // 草稿失效后从当前 root 重新生成，并把这份文本记为新的身份基线：之后的编辑
             // 只改草稿不改 root，直到下一次成功提交。
             if(sourceDraft==null) sourceDraftModel=root.toString();
-            multi("source",sourceDraft!=null?sourceDraft:editable(root),top(height)+12,Math.max(35,height-top(height)-64));
+            // Keep the source box above the validation notice at height - 62.
+            // MultiLineEditBox draws its character counter below the field.
+            multi("source",sourceDraft!=null?sourceDraft:editable(root),top(height)+12,Math.max(1,height-top(height)-92));
             // 原文页每次编辑都留在草稿里，供失败切页与重建（缩窗/回执刷新）逐字还原。
             multiline.get("source").setValueListener(value->{if(!programmatic){sourceDraft=value;edited();}});
             button(0,height-49,panel/2-2,tr("paste"),()->{try{String source=minecraft.keyboardHandler.getClipboard();RecipeDocument.read(source);multiline.get("source").setValue(source);}catch(RuntimeException error){message=String.valueOf(error.getMessage());}});
@@ -374,7 +386,12 @@ public final class RecipeEditorScreen extends Screen {
     private Button button(int x,int y,int w,Component name,Runnable action) { Button b=addRenderableWidget(Button.builder(name,ignored->action.run()).bounds(left+x,y,w,20).build()); b.active=waiting==0; return b; }
     private void dirty(){checkedSource="";if(exportButton!=null)exportButton.active=false;}
     /** 作者真的改了控件：记一代本地编辑并让导出失效；程序化回填不计数。 */
-    private void edited(){if(!programmatic){localEdits++;dirty();}}
+    private void edited(){
+        if(programmatic)return;
+        localEdits++;
+        if(!checkedSource.isEmpty())message=tr("needsValidation").getString();
+        dirty();
+    }
     private void field(String key,String value,int row) { EditBox box=addRenderableWidget(new EditBox(font,left+label,y(row)+1,panel-label,18,tr(key)));box.setMaxLength(key.equals("id")?256:1024);box.setValue(value);box.setResponder(v->edited());box.active=waiting==0;fields.put(key,box);box.setTooltip(Tooltip.create(tr(key+"Help"))); }
     private void multi(String key,String value,int y,int height) { MultiLineEditBox box=addRenderableWidget(new MultiLineEditBox(font,left,y,panel,height,Component.empty(),tr(key)));box.setCharacterLimit(RecipeDocument.MAX_SOURCE);box.setValue(value);box.setValueListener(v->edited());box.active=waiting==0;multiline.put(key,box); }
     private void pick(Collection<String> choices,String query,java.util.function.Consumer<String> choose){if(waiting==0&&collect())minecraft.setScreen(new RecipeResourcePicker(this,choices,query,value->{choose.accept(value);edited();},this::choiceLabel));}
@@ -441,6 +458,14 @@ public final class RecipeEditorScreen extends Screen {
     void sentBaseline() { sentEdits = localEdits; }
     private void send(RecipeEditorService.Action action) {
         if(waiting>0 || !collect())return;
+        JsonElement machine = root.get("machine");
+        if (machine == null || machine.isJsonNull()
+                || (machine.isJsonPrimitive() && machine.getAsString().isBlank())
+                || (machine.isJsonArray() && machine.getAsJsonArray().isEmpty())) {
+            dirty();
+            message = tr("machineRequired").getString();
+            return;
+        }
         if(action==RecipeEditorService.Action.EXPORT&&(!checkedId.equals(recipeId)||!checkedSource.equals(root.toString())||checkedFormat!=format)){message=tr("needsValidation").getString();dirty();return;}
         try {
             RecipeDocument.read(root.toString()); RecipeDocument.id(recipeId);
