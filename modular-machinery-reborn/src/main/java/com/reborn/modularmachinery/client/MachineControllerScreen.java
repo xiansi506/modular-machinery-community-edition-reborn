@@ -328,7 +328,7 @@ public final class MachineControllerScreen extends AbstractContainerScreen<Machi
                 }
             }
         }
-        int statusLines = wrap(Component.translatable(menu.status().translationKey())).size();
+        int statusLines = wrap(displayStatus()).size();
         int failures = 0;
         for (String failure : failureLines(menu.startFailureKey())) {
             for (FormattedCharSequence ignored : wrap(failureText(failure))) {
@@ -489,7 +489,7 @@ public final class MachineControllerScreen extends AbstractContainerScreen<Machi
             y += LINE;
             // P10-05：状态值是 row(pStatusLines,15) 的一个条目——按条目消费、画全部换行行。
             if (counter.take()) {
-                for (FormattedCharSequence line : wrap(Component.translatable(menu.status().translationKey()))) {
+                for (FormattedCharSequence line : wrap(displayStatus())) {
                     graphics.drawString(font, line, x, y, WHITE, true);
                     y += LINE;
                 }
@@ -582,6 +582,13 @@ public final class MachineControllerScreen extends AbstractContainerScreen<Machi
             this.index++;
             return true;
         }
+    }
+
+    private Component displayStatus() {
+        if (com.reborn.modularmachinery.block.MachineControllerBlockEntity.POWER_WAIT.equals(menu.startFailureKey()))
+            return Component.translatable("mmcer.power.status");
+        return Component.translatable(com.reborn.modularmachinery.block.MachineControllerBlockEntity.FINISH_BLOCKED.equals(menu.startFailureKey())
+                ? "mmcer.finish.wait" : menu.status().translationKey());
     }
 
     private Component failureText(String key) {

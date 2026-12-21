@@ -70,6 +70,10 @@ public final class DiagnoseCommand {
         source.sendSuccess(() -> Component.translatable(d + "formed_status", controller.isFormed(),
                 controller.status().name(), controller.status().translationKey()), false);
         Component pause = controller.pausedReason();
+        String failureKey = controller.startFailureKey();
+        if (MachineControllerBlockEntity.FINISH_BLOCKED.equals(failureKey)
+                || MachineControllerBlockEntity.THREAD_BLOCKED.equals(failureKey))
+            source.sendSuccess(() -> Component.translatable(failureKey), false);
         if (!controller.isFormed()) {
             if (pause != null) source.sendSuccess(() -> pause, false);
             source.sendSuccess(() -> Component.translatable(d + "not_formed_note"), false);
@@ -405,6 +409,13 @@ public final class DiagnoseCommand {
             }
         }
         if (hasMekanism) reportGasTanks(source, level, pos, d);
+
+        // The active job has already consumed its inputs. A new-start check would
+        // report missing ingredients and bury the reason it actually stopped.
+        if (MachineControllerBlockEntity.POWER_WAIT.equals(failureKey)) {
+            source.sendSuccess(() -> Component.translatable(failureKey), false);
+            return 1;
+        }
 
         // ---- 这台机器的配方，逐条说清能不能开工 ------------------------------------------------
         source.sendSuccess(() -> Component.translatable(d + "section_recipes"), false);

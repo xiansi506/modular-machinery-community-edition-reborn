@@ -40,7 +40,16 @@ public final class BloodMagicBackend implements MagicBackend {
         try { return ticketType.getConstructor(int.class).newInstance(amount); }
         catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
     }
+    private boolean watchingWill;
+
     @Override public void tick() {
+        if (family() == MagicFamily.WILL) {
+            if (!watchingWill && hatch.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+                WillChunkPersistence.watch(level.getChunkAt(hatch.getBlockPos()));
+                watchingWill = true;
+            }
+            return;
+        }
         if (family() != MagicFamily.LIFEESSENCE || hatch.getLevel() == null || hatch.getLevel().isClientSide || hatch.getLevel().getGameTime() % 5 != 0) return;
         Object network = network(); int capacity = orbCapacity(); if (network == null || capacity <= 0) return;
         int before = ((Number)call(networkApi,network,"getCurrentEssence",new Class<?>[0])).intValue();
@@ -125,6 +134,7 @@ public final class BloodMagicBackend implements MagicBackend {
                 if (!valid() || !Double.isFinite(delta)) return 0;
                 double n = delta >= 0 ? delta : -Math.min(-delta,amount());
                 double moved = ((Number)call(willApi,null,n >= 0 ? "fillWill" : "drainWill",new Class<?>[]{Level.class,BlockPos.class,willType,double.class,boolean.class},level,pos,type,Math.abs(n),!simulate)).doubleValue();
+                if (!simulate && moved > 0) WillChunkPersistence.changed(level.getChunkAt(pos));
                 return n >= 0 ? moved : -moved;
             }
         };

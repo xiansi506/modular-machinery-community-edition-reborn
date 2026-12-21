@@ -1,4 +1,11 @@
 {
+  "mmcer.power.wait": "供电不足，加工已暂停，恢复供电后继续。",
+  "mmcer.power.status": "等待供电",
+  "mmcer.finish.thread_status": "有任务等待结算",
+  "mmcer.finish.wait": "等待结算",
+  "mmcer.finish.blocked": "结算受阻，请检查输出空间和配方结束条件。",
+  "mmcer.finish.thread": "有任务结算受阻，请检查输出空间和配方结束条件。",
+  "mmcer.resume.held": "保留任务 %s 个",
   "itemGroup.modular_machinery_reborn": "模块化机械 - 社区版：重生",
   "item.modular_machinery_reborn.itemblueprint": "机械蓝图",
   "item.modular_machinery_reborn.itemmodularium": "模块化合金锭",

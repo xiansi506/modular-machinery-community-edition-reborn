@@ -845,6 +845,8 @@ public final class FactoryControllerScreen extends AbstractContainerScreen<Facto
     }
 
     private Component controllerStatusText() {
+        if (com.reborn.modularmachinery.block.MachineControllerBlockEntity.THREAD_BLOCKED.equals(menu.machine().startFailureKey()))
+            return Component.translatable(com.reborn.modularmachinery.block.MachineControllerBlockEntity.THREAD_BLOCKED);
         Component reason = menu.machine().pausedReason();
         return reason != null ? reason : Component.translatable(menu.status().translationKey());
     }

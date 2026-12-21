@@ -513,6 +513,9 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
      */
     @Nullable
     private String startFailureKey;
+    public static final String POWER_WAIT = "mmcer.power.wait";
+    public static final String FINISH_BLOCKED = "mmcer.finish.blocked";
+    public static final String THREAD_BLOCKED = "mmcer.finish.thread";
 
     /**
      * C2b（0.88.0）：**任意字符串**的失败原因（第三方 {@code RecipeCheckEvent.setFailed} 写入），
@@ -869,7 +872,9 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
             be.factoryEngine.tick();
             boolean working = be.factoryEngine.isWorking();
             be.status = working ? ControllerStatus.CRAFTING : ControllerStatus.IDLE;
-            if (be.lockedRecipe != null) {
+            if (be.factoryEngine.finishBlocked()) {
+                be.recordStartFailureKey(THREAD_BLOCKED);
+            } else if (be.lockedRecipe != null) {
                 String failure = null;
                 if (!working) {
                     failure = be.recipeForMachine(level, be.lockedRecipe) == null
@@ -878,6 +883,8 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
                 }
                 be.recordStartFailureKey(failure);
                 be.recordStartFailureCause(working ? null : be.factoryEngine.startFailureCause());
+            } else if (THREAD_BLOCKED.equals(be.startFailureKey)) {
+                be.clearStartFailure();
             }
             be.parallelCeiling = be.factoryEngine.availableParallelism(null);
             be.setChanged();
@@ -1113,18 +1120,27 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
             if (nextProgress >= be.maxProgress && tickReady && !recipe.canTickAndFinish(scope, effective)) {
                 // The craft would complete but the results do not fit. Hold without drawing this tick's resources
                 // rather than draining energy while blocked.
+                be.recordStartFailureKey(FINISH_BLOCKED);
                 be.status = ControllerStatus.CRAFTING;
                 be.recordTiming(tickStart, searchNanos);
                 return;
             }
+            if (FINISH_BLOCKED.equals(be.startFailureKey)) be.clearStartFailure();
             if (!tickReady || !recipe.tick(scope, level.random, effective)) {
                 // A per-tick requirement cannot be served right now: the original's failed ioTick
                 // (RecipeCraftingContext:238-298) and the one place failure-action acts.
-                be.applyFailureAction(recipe, recipe.tickFailure(scope, effective));
+                String cause = recipe.tickFailure(scope, effective);
+                be.applyFailureAction(recipe, cause);
+                if (be.activeRecipeId != null && com.reborn.modularmachinery.recipe.EnergyRequirement.FAILURE_ENERGY_INPUT.equals(cause)) {
+                    be.recordStartFailureKey(POWER_WAIT);
+                } else if (POWER_WAIT.equals(be.startFailureKey)) {
+                    be.clearStartFailure();
+                }
                 be.status = ControllerStatus.IDLE;
                 be.recordTiming(tickStart, searchNanos);
                 return;
             }
+            if (POWER_WAIT.equals(be.startFailureKey)) be.clearStartFailure();
             // C2: the original's RecipeTickEvent, END half, after the tick's requirements were paid and before the
             // controller counts the tick. A listener that prevents here cannot be refunded — the original could not
             // refund either — so the net effect is one tick of resources for no progress, which the event documents.
@@ -1144,6 +1160,7 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         if (be.progress >= be.maxProgress || recipe.hasPaidFinalTick()) {
             recipe.markFinalTickPaid();
             if (!recipe.canFinish(scope, effective)) {
+                be.recordStartFailureKey(FINISH_BLOCKED);
                 be.setChanged();
                 be.recordTiming(tickStart, searchNanos);
                 return;
@@ -1155,11 +1172,13 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
                             new com.reborn.modularmachinery.api.event.ResultChanceCreateEvent(be, be.machineId,
                                     recipe, be.progress, be.maxProgress, be.activeParallelism, level.random));
             if (!recipe.finish(scope, chance.random(), effective)) {
+                be.recordStartFailureKey(FINISH_BLOCKED);
                 // Keep the paid final tick; retry only finish, including after saving/loading.
                 be.setChanged();
                 be.recordTiming(tickStart, searchNanos);
                 return;
             }
+            if (FINISH_BLOCKED.equals(be.startFailureKey)) be.clearStartFailure();
             // C2: after the outputs were settled and before the craft's state is cleared, so a listener sees the
             // finished craft's recipe, max progress and parallelism rather than the next idle tick.
             be.finishingCraft = true;
@@ -1663,6 +1682,7 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
     }
 
     private void abortCraft() {
+        if (POWER_WAIT.equals(startFailureKey)) clearStartFailure();
         this.pausedCraftMachine = null;
         this.pendingExecutionState = null;
         this.executionRecipeSource = null;
@@ -2181,7 +2201,7 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
             com.reborn.modularmachinery.recipe.FluidRequirement.FAILURE_FLUID_OUTPUT_SPACE,
             com.reborn.modularmachinery.recipe.EnergyRequirement.FAILURE_ENERGY_INPUT,
             com.reborn.modularmachinery.recipe.EnergyRequirement.FAILURE_ENERGY_OUTPUT_SPACE,
-            "craftcheck.failure.factory.paused", "craftcheck.failure.recipe.paused");
+            "craftcheck.failure.factory.paused", "craftcheck.failure.recipe.paused", FINISH_BLOCKED, THREAD_BLOCKED, POWER_WAIT);
 
     /**
      * The sentinel index meaning "no failure". {@link #failureIndex} returns it for {@code null} and
@@ -2262,6 +2282,45 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         String reason = resumeIssue.legacy() ? "legacy" : resumeIssue.missing() ? "missing" : "changed";
         return Component.translatable(factory ? "mmcer.resume.factory" : "mmcer.resume.machine")
                 .append(Component.translatable("mmcer.resume." + reason, resumeIssue.id().toString()));
+    }
+
+    /** Only report active saved jobs, never idle slots. */
+    public void writeJadeProgress(CompoundTag tag) {
+        if (resumeIssue != null) {
+            writePauseDetails(tag);
+        } else if (THREAD_BLOCKED.equals(startFailureKey)) {
+            factoryEngine.writeBlockedProgress(tag);
+        } else if (!factoryEnabled && maxProgress > 0 && (status == ControllerStatus.CRAFTING || POWER_WAIT.equals(startFailureKey))) {
+            tag.putInt("progress", progress);
+            tag.putInt("maxProgress", maxProgress);
+        }
+    }
+
+    public void writePauseDetails(CompoundTag tag) {
+        if (resumeIssue == null || resumeIssue.id() == null) return;
+        tag.putString("pausedId", resumeIssue.id().toString());
+        tag.putString("pausedReason", resumeIssue.legacy() ? "legacy" : resumeIssue.missing() ? "missing" : "changed");
+        if (!"craftcheck.failure.factory.paused".equals(startFailureKey()) || pendingFactoryState == null) {
+            if (maxProgress > 0) {
+                tag.putInt("progress", progress);
+                tag.putInt("maxProgress", maxProgress);
+            }
+            return;
+        }
+        int count = 0;
+        for (String list : java.util.List.of("threadList", "coreThreadList")) {
+            for (var entry : pendingFactoryState.getList(list, CompoundTag.TAG_COMPOUND)) {
+                CompoundTag job = (CompoundTag) entry;
+                if (!job.contains("activeRecipe")) continue;
+                count++;
+                if (!tag.contains("progress") && job.getString("activeRecipe").equals(resumeIssue.id().toString())
+                        && job.getInt("duration") > 0) {
+                    tag.putInt("progress", job.getInt("progress"));
+                    tag.putInt("maxProgress", job.getInt("duration"));
+                }
+            }
+        }
+        tag.putInt("heldJobs", count);
     }
 
     private void recordStartFailureKey(@Nullable String key) {

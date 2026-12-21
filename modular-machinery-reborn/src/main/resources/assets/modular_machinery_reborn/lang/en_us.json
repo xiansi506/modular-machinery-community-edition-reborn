@@ -1,4 +1,11 @@
 {
+  "mmcer.power.wait": "Insufficient power. Processing will resume when power returns.",
+  "mmcer.power.status": "Waiting for power",
+  "mmcer.finish.thread_status": "Jobs awaiting settlement",
+  "mmcer.finish.wait": "Waiting to finish",
+  "mmcer.finish.blocked": "Cannot finish. Check output space and final requirements.",
+  "mmcer.finish.thread": "A task cannot finish. Check output space and final requirements.",
+  "mmcer.resume.held": "Retained jobs %s",
   "itemGroup.modular_machinery_reborn": "Modular Machinery Community Edition: Reborn",
   "item.modular_machinery_reborn.itemblueprint": "Machine Blueprint",
   "item.modular_machinery_reborn.itemmodularium": "Modularium",

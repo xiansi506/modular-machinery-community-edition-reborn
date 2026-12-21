@@ -42,6 +42,9 @@ public final class FactoryLifecycleTest {
         final MachineControllerBlockEntity be;
         final int initial;
         Rig(GameTestHelper t, boolean factory, int index) {
+            this(t, factory, index, 32000);
+        }
+        Rig(GameTestHelper t, boolean factory, int index, int supply) {
             world = t.getLevel();
             pos = t.absolutePos(new BlockPos(1 + (index % 4) * 4, 2 + index / 4 * 3, 1));
             world.setBlockAndUpdate(pos.north(), block("upgrade_bus"));
@@ -51,7 +54,7 @@ public final class FactoryLifecycleTest {
             world.setBlockAndUpdate(pos, block(factory ? "factory_controller" : "machine_controller")
                     .setValue(MachineControllerBlock.FACING, Direction.NORTH));
             be = (MachineControllerBlockEntity) world.getBlockEntity(pos);
-            hatch(pos.below()).energyStorage().receiveEnergy(32000, false);
+            hatch(pos.below()).energyStorage().receiveEnergy(supply, false);
             initial = energy();
         }
         MachineHatchBlockEntity hatch(BlockPos p) { return (MachineHatchBlockEntity) world.getBlockEntity(p); }
@@ -171,6 +174,10 @@ public final class FactoryLifecycleTest {
                         && "mmcer_test:glass".equals(update.getString("resumeRecipe"))
                         && r.be.hasPaidInputWork() && r.energy()==paused && r.out(Items.GLASS)==0,
                         "unverifiable paid job resumed or missing warning");
+                var data = new CompoundTag();
+                r.be.writeJadeProgress(data);
+                if (legacy.contains("activeRecipe"))
+                    t.assertTrue(!data.contains("heldJobs") && data.getInt("progress")>0, "ordinary pause "+data);
                 r.be.load(r.be.saveWithoutMetadata());
             }
             r.be.load(original);
@@ -205,6 +212,11 @@ public final class FactoryLifecycleTest {
                 t.assertTrue(update.getBoolean("resumeMissing") && id.toString().equals(update.getString("resumeRecipe"))
                         && r.be.pausedReason()!=null && r.be.pausedReason().getString().contains(id.toString()),
                         "wrong missing recipe in diagnostic: "+r.be.pausedReason());
+                var details = new CompoundTag();
+                r.be.writePauseDetails(details);
+                t.assertTrue(details.getInt("heldJobs")==2 && id.toString().equals(details.getString("pausedId"))
+                        && details.getInt("progress")>0 && details.getInt("maxProgress")==100
+                        && details.getString("pausedReason").equals("missing"), "Jade paused details "+details);
                 mirror.load(update);
                 var report = diagnose(t,r);
                 t.assertTrue(report.get(report.size()-1).equals(r.be.pausedReason()),
@@ -229,6 +241,45 @@ public final class FactoryLifecycleTest {
     }
 
     @GameTest(template="lightning_fixture")
+    public static void ordinaryPowerWait(GameTestHelper t) {
+        Rig r = new Rig(t,false,0,100);
+        r.feed(0,Items.SAND,1);
+        r.run(150);
+        var data = new CompoundTag();
+        r.be.writeJadeProgress(data);
+        t.assertTrue(MachineControllerBlockEntity.POWER_WAIT.equals(r.be.startFailureKey())
+                && data.getInt("progress")==50 && data.getInt("maxProgress")==100
+                && r.energy()==0 && r.out(Items.GLASS)==0, "missing power pause "+data);
+        t.assertTrue(diagnose(t,r).stream().anyMatch(c -> c.getContents() instanceof
+                net.minecraft.network.chat.contents.TranslatableContents tr
+                && MachineControllerBlockEntity.POWER_WAIT.equals(tr.getKey())), "missing power diagnostic");
+        r.hatch(r.pos.below()).energyStorage().receiveEnergy(100,false);
+        r.run(150);
+        t.assertTrue(r.out(Items.GLASS)==1 && r.energy()==0
+                && !MachineControllerBlockEntity.POWER_WAIT.equals(r.be.startFailureKey()), "power recovery");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void ordinaryOutputWait(GameTestHelper t) {
+        Rig r = new Rig(t,false,0);
+        r.feed(0,Items.SAND,1);
+        r.run(45);
+        var handler = r.hatch(r.pos.east()).itemHandler();
+        for (int i=0;i<handler.getSlots();i++) handler.setStackInSlot(i,new ItemStack(Items.DIRT,64));
+        r.run(120);
+        int paused = r.energy();
+        r.run(60);
+        t.assertTrue(r.be.progress()==99 && paused==r.energy()
+                && MachineControllerBlockEntity.FINISH_BLOCKED.equals(r.be.startFailureKey()), "ordinary wait");
+        handler.setStackInSlot(0,ItemStack.EMPTY);
+        r.run(80);
+        t.assertTrue(r.out(Items.GLASS)==1 && r.initial-r.energy()==200
+                && !MachineControllerBlockEntity.FINISH_BLOCKED.equals(r.be.startFailureKey()), "ordinary unblock");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
     public static void blockedOutputRepair(GameTestHelper t) {
         Rig r = new Rig(t,true,0);
         r.feed(0,Items.SAND,4);
@@ -239,8 +290,15 @@ public final class FactoryLifecycleTest {
         r.run(120);
         t.assertTrue(r.be.hasPaidInputWork() && r.out(Items.GLASS)==0,"expected blocked paid job");
         int paused = r.energy();
+        t.assertTrue(MachineControllerBlockEntity.THREAD_BLOCKED.equals(r.be.startFailureKey()),"missing factory blockage");
         r.run(60);
+        var data = new CompoundTag();
+        r.be.writeJadeProgress(data);
+        t.assertTrue(data.getInt("progress")==99 && data.getInt("maxProgress")==100
+                && r.be.energySnapshot(r.world)[0]==0, "incorrect stalled factory display "+data);
         t.assertTrue(r.energy()==paused,"blocked job kept consuming energy");
+        t.assertTrue(diagnose(t,r).stream().anyMatch(line -> line.getContents() instanceof TranslatableContents tr
+                && MachineControllerBlockEntity.THREAD_BLOCKED.equals(tr.getKey())), "missing blocked diagnostic");
         r.world.removeBlock(r.pos.east(),false);
         r.run(40);
         r.be.load(r.be.saveWithoutMetadata());
@@ -249,6 +307,7 @@ public final class FactoryLifecycleTest {
         r.run(180);
         t.assertTrue(r.out(Items.GLASS)==4 && r.initial-r.energy()==800 && !r.be.hasPaidInputWork(),
                 "blocked output recovery lost or repeated the final tick");
+        t.assertTrue(!MachineControllerBlockEntity.THREAD_BLOCKED.equals(r.be.startFailureKey()), "stale blocked status");
         t.succeed();
     }
 

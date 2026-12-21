@@ -1,6 +1,8 @@
 # Modular Machinery: Community Edition Reborn（MMCER）
 
-**Minecraft 1.20.1 / Forge / Java 17 · 0.129.1 · 协议 14**
+**Minecraft 1.20.1 / Forge / Java 17 · 0.129.2 · 协议 14**
+
+[0.129.2 更新记录](docs/归档/版本记录/更新记录-0.129.2.md)。
 
 自定义多方块机械框架，支持结构、配方、并行、工厂线程、升级和资源联动。[项目主页与联动清单](../README.md) · [中文简介](docs/简介.md) · [English](docs/en/Introduction.md)。
 

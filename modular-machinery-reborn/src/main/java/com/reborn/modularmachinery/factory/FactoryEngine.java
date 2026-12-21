@@ -188,7 +188,7 @@ public final class FactoryEngine {
         var total = EnergyUsage.ZERO;
         for (FactoryThread thread : allThreads()) {
             ActiveCraft craft = thread.active();
-            if (craft != null) total = total.plus(EnergyUsage.of(
+            if (craft != null && !blockedCrafts.contains(craft)) total = total.plus(EnergyUsage.of(
                     craft.recipe(), effectiveModifiers(thread, craft), craft.parallelism()));
         }
         return total;
@@ -513,7 +513,24 @@ public final class FactoryEngine {
      * Ticks every thread once — the original's {@code doRecipeTick} ({@code :184-197}): sweep first, then the
      * core map, then the ordinary list, in that order.
      */
+    private final Set<ActiveCraft> blockedCrafts = java.util.Collections.newSetFromMap(
+            new java.util.IdentityHashMap<>());
+
+    public boolean finishBlocked() { return !blockedCrafts.isEmpty(); }
+
+    public void writeBlockedProgress(CompoundTag tag) {
+        for (FactoryThread thread : allThreads()) {
+            ActiveCraft craft = thread.active();
+            if (craft != null && blockedCrafts.contains(craft)) {
+                tag.putInt("progress", craft.progress());
+                tag.putInt("maxProgress", craft.duration());
+                return;
+            }
+        }
+    }
+
     public void tickThreads() {
+        blockedCrafts.clear();
         cleanIdleThreads();
         // Completion may retire a core, and callbacks may replace a slot. Preserve this tick's order
         // without iterating a live map; a removed/replaced snapshot entry must not receive a stale tick.
@@ -567,6 +584,7 @@ public final class FactoryEngine {
             long next = (long) craft.progress() + 1;
             boolean tickReady = craft.recipe().canTick(ports, modifiers);
             if (next >= craft.duration() && tickReady && !craft.recipe().canTickAndFinish(ports, modifiers)) {
+                blockedCrafts.add(craft);
                 // The craft would complete but its results do not fit. The original retried every 10 ticks
                 // (`thread.isWaitForFinish()` + `ticksExisted % 10 == 0`); the slot keeps its paid inputs and its
                 // progress and simply does not advance this tick.
@@ -620,13 +638,14 @@ public final class FactoryEngine {
             return;
         }
         craft.recipe().markFinalTickPaid();
-        if (!craft.recipe().canFinish(ports, modifiers)) return;
+        if (!craft.recipe().canFinish(ports, modifiers)) { blockedCrafts.add(craft); return; }
         // C2 小件（0.91.0）：结算前发 ResultChanceCreateEvent，与单控制器同一点；不替换时用宿主随机。
         com.reborn.modularmachinery.api.event.ResultChanceCreateEvent chance =
                 MachineEvents.post(new com.reborn.modularmachinery.api.event.ResultChanceCreateEvent(
                         this.host.controller(), this.host.controller().machineId(), craft.recipe(),
                         craft.progress(), craft.duration(), craft.parallelism(), this.host.random()).forThread(thread.ordinal()));
         if (!craft.recipe().finish(ports, chance.random(), modifiers)) {
+            blockedCrafts.add(craft);
             // Do not pay or emit the final tick again when finish is retried.
             return;
         }

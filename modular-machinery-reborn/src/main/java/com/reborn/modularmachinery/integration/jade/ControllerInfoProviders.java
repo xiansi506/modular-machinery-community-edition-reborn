@@ -1,5 +1,6 @@
 package com.reborn.modularmachinery.integration.jade;
 
+import com.reborn.modularmachinery.block.MachineControllerBlockEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -88,20 +89,16 @@ public final class ControllerInfoProviders {
                 tag.putString("failureCause", cause);
             }
 
-            if (controller.status() == com.reborn.modularmachinery.machine.ControllerStatus.CRAFTING
-                    && controller.maxProgress() > 0) {
-                tag.putInt("progress", controller.progress());
-                tag.putInt("maxProgress", controller.maxProgress());
-            }
+            controller.writeJadeProgress(tag);
 
             // E9 能量行（0.105.0）：当前合成每 tick 的 [消耗, 生成]（FE/t）。快照在 BE 的
             // energySnapshot——与逐 tick 结算同一条算式（EnergyRequirement.perTickDraw），
             // 工厂使用每个核心／普通线程自己的并行及有效修改器；这表示需求速率，不是实际流量。
             long[] energy = controller.energySnapshot(level);
-            if (energy[0] > 0L) {
+            if (energy[0] > 0L && !MachineControllerBlockEntity.FINISH_BLOCKED.equals(failure)) {
                 tag.putLong("energyIn", energy[0]);
             }
-            if (energy[1] > 0L) {
+            if (energy[1] > 0L && !MachineControllerBlockEntity.FINISH_BLOCKED.equals(failure)) {
                 tag.putLong("energyOut", energy[1]);
             }
         }
@@ -154,10 +151,16 @@ public final class ControllerInfoProviders {
 
             // 状态行：CRAFTING 用「工作中」，其余直接本地化状态键（与控制器界面同源）
             String status = data.getString("status");
+            if (MachineControllerBlockEntity.FINISH_BLOCKED.equals(data.getString("failure"))) status = "mmcer.finish.wait";
+            if (MachineControllerBlockEntity.THREAD_BLOCKED.equals(data.getString("failure"))) {
+                status = "mmcer.finish.thread_status";
+            }
             boolean crafting = status.endsWith(".crafting");
-            tooltip.add(Component.translatable(crafting
-                    ? "jade.modular_machinery_reborn.machine.working"
-                    : status));
+            if (!data.contains("pausedId") && !MachineControllerBlockEntity.POWER_WAIT.equals(data.getString("failure"))) {
+                tooltip.add(Component.translatable(crafting
+                        ? "jade.modular_machinery_reborn.machine.working"
+                        : status));
+            }
 
             if (data.contains("parallelism")) {
                 tooltip.add(Component.translatable("jade.modular_machinery_reborn.machine.parallelism",
@@ -165,8 +168,14 @@ public final class ControllerInfoProviders {
             }
 
             if (data.contains("failure")) {
-                tooltip.add(Component.translatable(data.getString("failure"))
+                String key = data.contains("pausedId") ? (data.contains("heldJobs")
+                        ? "mmcer.resume.factory" : "mmcer.resume.machine") : data.getString("failure");
+                tooltip.add(Component.translatable(key)
                         .withStyle(net.minecraft.ChatFormatting.RED));
+            }
+            if (data.contains("pausedId")) {
+                tooltip.add(Component.translatable("mmcer.resume." + data.getString("pausedReason"), data.getString("pausedId")));
+                if (data.contains("heldJobs")) tooltip.add(Component.translatable("mmcer.resume.held", data.getInt("heldJobs")));
             }
             if (data.contains("failureCause")) {
                 String cause = data.getString("failureCause");
@@ -178,7 +187,7 @@ public final class ControllerInfoProviders {
             if (data.contains("progress")) {
                 int progress = data.getInt("progress");
                 int max = data.getInt("maxProgress");
-                int percent = (int) (progress * 100L / max);
+                int percent = (int) (progress * 100L / Math.max(1, max));
                 String line = access.showDetails()
                         ? String.format("%.1f s / %.1f s", progress / 20.0F, max / 20.0F)
                         : percent + "%";
