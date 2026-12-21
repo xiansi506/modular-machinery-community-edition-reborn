@@ -1,6 +1,7 @@
 package com.reborn.modularmachinery.authoring;
 
 import com.google.gson.*;
+import net.minecraft.network.chat.Component;
 import com.reborn.modularmachinery.machine.*;
 import com.reborn.modularmachinery.recipe.*;
 import com.reborn.modularmachinery.network.RecipeEditorStatePacket;
@@ -30,7 +31,7 @@ public final class RecipeEditorService {
             Path saved=save(checked,directory,playerName);draft=null;revision++;return saved;
         }
     }
-    public record Draft(String id, String source, RecipeDocument.Format format, String content, List<String> summary) {
+    public record Draft(String id, String source, RecipeDocument.Format format, String content, List<Component> summary) {
         public boolean matches(String id, String source, RecipeDocument.Format format) { return this.id.equals(id) && this.source.equals(source) && this.format == format; }
     }
     private RecipeEditorService() {}
@@ -59,9 +60,10 @@ public final class RecipeEditorService {
         for (ResourceLocation machine : recipe.machineIds()) if (MachineRegistry.byId(machine).isEmpty()) throw new IllegalArgumentException("Unknown machine: " + machine);
         String content = RecipeDocument.content(recipeId,root,format);
         if (content.length() > 65536) throw new IllegalArgumentException("Formatted export exceeds 65536 characters; reduce the draft");
-        List<String> summary=new ArrayList<>(RecipeDocument.summary(root));
-        recipe.machineIds().forEach(machine -> MachineRegistry.byId(machine).ifPresent(def -> summary.addAll(RecipeDocument.portWarnings(root,def))));
-        summary.add(format == RecipeDocument.Format.JSON ? "Install as data/" + recipeId.getNamespace() + "/recipes/" + recipeId.getPath() + ".json" : "Install in kubejs/server_scripts/; keep the .id() value.");
+        List<Component> summary=new ArrayList<>(RecipeDocument.summaryComponents(root));
+        recipe.machineIds().forEach(machine -> MachineRegistry.byId(machine).ifPresent(def -> summary.addAll(RecipeDocument.portWarningComponents(root,def))));
+        summary.add(format == RecipeDocument.Format.JSON ? RecipeDocument.label("review.json", "data/" + recipeId.getNamespace() + "/recipes/" + recipeId.getPath() + ".json")
+                : RecipeDocument.label("review.kube"));
         return new Draft(id,source,format,content,List.copyOf(summary));
     }
     public static Path save(Draft draft, Path directory, String playerName) throws java.io.IOException {
@@ -106,7 +108,14 @@ public final class RecipeEditorService {
         state.addProperty("reviewedFormat",draft == null ? "" : draft.format().name());
         JsonArray lines = new JsonArray();
         if (draft != null) {
-            draft.summary().forEach(lines::add);
+            // Keep protocol 14 clients readable while allowing newer clients to use their own language.
+            JsonArray localized = new JsonArray();
+            for (Component line : draft.summary()) {
+                lines.add(line.getString());
+                localized.add(Component.Serializer.toJsonTree(line));
+            }
+            if (state.toString().length() + lines.toString().length() + localized.toString().length() < 262000)
+                state.add("localizedSummary", localized);
         }
         state.add("summary",lines); return state;
     }

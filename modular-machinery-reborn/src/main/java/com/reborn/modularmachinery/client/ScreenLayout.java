@@ -32,6 +32,11 @@ import java.util.List;
  * caller's text scale — and all are relative to the panel origin, which is the only origin either screen uses.
  */
 public final class ScreenLayout {
+    /** Move within one server chunk before requesting an adjacent chunk. */
+    public static int previewOffset(int offset, int rows, int visible, int direction) {
+        return Math.max(0, Math.min(rows - visible, offset + direction * visible));
+    }
+
 
     private ScreenLayout() {
     }
@@ -230,7 +235,7 @@ public final class ScreenLayout {
         public static int[] textRect() {
             int left = (int) (TEXT_X * SCALE);
             int top = (int) (TEXT_Y * SCALE);
-            int right = 176;
+            int right = left + 135;
             int bottom = (int) (availableEnd() * SCALE);
             return new int[] {left, top, right - left, bottom - top};
         }
@@ -409,14 +414,14 @@ public final class ScreenLayout {
         /**
          * The information block's rectangle, in panel pixels.
          *
-         * <p>Its left edge is {@code TEXT_DRAW_OFFSET_X * SCALE} = 81.36 rounded down — the block is drawn
+         * <p>Its left edge is {@code TEXT_DRAW_OFFSET_X} in panel pixels — the block is drawn
          * inside a matrix translated by that much and then scaled — and its bottom is the region's boundary
          * reconverted to panel pixels, so the rectangle is by construction above the player-inventory label.
          */
         public static int[] textRect() {
-            int left = (int) (TEXT_DRAW_OFFSET_X * SCALE);
+            int left = TEXT_DRAW_OFFSET_X;
             int top = (int) (TEXT_DRAW_OFFSET_Y * SCALE);
-            int right = PANEL_WIDTH;
+            int right = left + 135;
             int bottom = (int) (availableEnd() * SCALE);
             return new int[] {left, top, right - left, bottom - top};
         }

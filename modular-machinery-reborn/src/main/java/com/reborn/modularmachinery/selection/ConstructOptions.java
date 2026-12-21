@@ -22,7 +22,11 @@ public record ConstructOptions(Mode mode, StructureSelection.Operation operation
         Objects.requireNonNull(mode);Objects.requireNonNull(operation);Objects.requireNonNull(format);
         states=limited(states,512);matchingNbt=limited(matchingNbt,1024);previewNbt=limited(previewNbt,1024);
         machineId=limited(machineId,128);displayName=limited(displayName,128);
-        if(ResourceLocation.tryParse(machineId)==null||displayName.isBlank())throw new IllegalArgumentException("Invalid machine ID or empty display name");
+        ResourceLocation machine = ResourceLocation.tryParse(machineId);
+        if (machine == null || machineId.startsWith(":") || displayName.isBlank()
+                || Arrays.stream(machine.getPath().split("/",-1)).anyMatch(s -> s.isEmpty() || s.equals(".") || s.equals(".."))) {
+            throw new IllegalArgumentException("Invalid machine ID or empty display name");
+        }
         paths(states);paths(matchingNbt);paths(previewNbt);
         if(replacements.size()>16)throw new IllegalArgumentException("At most 16 material substitutions");
         Map<String,String> checked=new LinkedHashMap<>();

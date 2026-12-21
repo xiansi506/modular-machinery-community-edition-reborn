@@ -1,6 +1,6 @@
 # MMCER introduction
 
-**Modular Machinery: Community Edition Reborn · 0.129.0 · Minecraft 1.20.1 / Forge / Java 17 · protocol 14**
+**Modular Machinery: Community Edition Reborn · 0.129.1 · Minecraft 1.20.1 / Forge / Java 17 · protocol 14**
 
 Turn your own structures into processing machines. Define machines and recipes with JSON or KubeJS, then add resource ports, parallel processing, factory threads and upgrades. The mod does not bundle machine definitions or processing recipes; optional examples are provided separately.
 

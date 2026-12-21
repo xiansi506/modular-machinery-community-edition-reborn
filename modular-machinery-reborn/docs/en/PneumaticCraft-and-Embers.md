@@ -1,6 +1,6 @@
 # PneumaticCraft and Embers Rekindled
 
-For **MMCER 0.129.0 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Integration checks used **PneumaticCraft: Repressurized 6.0.23** and **Embers Rekindled 1.20.1-1.4.7**. Each mod is optional and requires its own dependencies. [Embers Rekindled repository](https://github.com/RCXcrafter/EmbersRekindled)
+For **MMCER 0.129.1 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Integration checks used **PneumaticCraft: Repressurized 6.0.23** and **Embers Rekindled 1.20.1-1.4.7**. Each mod is optional and requires its own dependencies. [Embers Rekindled repository](https://github.com/RCXcrafter/EmbersRekindled)
 
 ## Try one craft
 

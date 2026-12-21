@@ -126,13 +126,18 @@ public final class MekanismModule implements CompatModule {
         // 有意留空，理由见方法注释。
     }
 
+    /** Shared by diagnostics, hatch menus and overlays. Do not link the optional API before this check. */
+    public static boolean installed() {
+        return net.minecraftforge.fml.ModList.get().isLoaded(MODID);
+    }
+
     /** 气体读盘的计数与最近一次「存档里有却读不出来」的内容；给 /mm-diagnose 用。 */
     public static String gasRestoreCounters() {
-        return HybridGasTank.restoreCounters();
+        return installed() ? HybridGasTank.restoreCounters() : "";
     }
     /** 气体端口那一半是否可用（给诊断用）。 */
     public static boolean gasPortReady() {
-        return MekanismAnchor.gasHandlerAvailable();
+        return installed() && MekanismAnchor.gasHandlerAvailable();
     }
 
     /**
@@ -144,7 +149,7 @@ public final class MekanismModule implements CompatModule {
      */
     @javax.annotation.Nullable
     public static String describeGasPort(Object entity) {
-        return MekanismAnchor.describeExistingTank(entity);
+        return installed() ? MekanismAnchor.describeExistingTank(entity) : null;
     }
 
     /**
@@ -156,7 +161,7 @@ public final class MekanismModule implements CompatModule {
      */
     @javax.annotation.Nullable
     public static String describeGasInserts(Object entity) {
-        return MekanismAnchor.describeTankInserts(entity);
+        return installed() ? MekanismAnchor.describeTankInserts(entity) : null;
     }
 
     /**
@@ -167,7 +172,7 @@ public final class MekanismModule implements CompatModule {
      */
     @javax.annotation.Nullable
     public static String[] gasTooltip(Object entity) {
-        return MekanismAnchor.gasTooltip(entity);
+        return installed() ? MekanismAnchor.gasTooltip(entity) : null;
     }
 
     /**
@@ -177,7 +182,7 @@ public final class MekanismModule implements CompatModule {
      */
     @javax.annotation.Nullable
     public static net.minecraft.network.chat.Component gasDisplayName(String registryName) {
-        return MekanismAnchor.gasDisplayName(registryName);
+        return installed() ? MekanismAnchor.gasDisplayName(registryName) : null;
     }
 
     /**
@@ -189,7 +194,7 @@ public final class MekanismModule implements CompatModule {
      */
     @javax.annotation.Nullable
     public static String[] menuGas(Object entity) {
-        return MekanismAnchor.menuGas(entity);
+        return installed() ? MekanismAnchor.menuGas(entity) : null;
     }
 
     /**
@@ -198,7 +203,7 @@ public final class MekanismModule implements CompatModule {
      * <p>颜色由 Mekanism 自己给出（{@code ChemicalStack#getChemicalTint()}），不是界面里编的。
      */
     public static int gasTint(String registryName) {
-        return MekanismAnchor.gasTint(registryName);
+        return installed() ? MekanismAnchor.gasTint(registryName) : 0x9E9E9E;
     }
 
     /** {@code gas} 与 {@code gas_pertick} 共用的一份读写器，只差 {@code perTick} 一位。 */

@@ -21,6 +21,7 @@ public final class ConstructToolScreen extends Screen {
     private final Map<String,EditBox> fields=new LinkedHashMap<>();
     private String from="",to="";
     private boolean advanced,previewSource;
+    private Button previous, next;
     /**
      * P01-02（0.121.47，0.121.49 返工）：与配方编辑器同一口径的本地编辑代次。控件改动与
      * 格式/模式/忽略空气等直接修改 options 的非文本入口都让 {@link #localEdits} 单调前进；
@@ -45,10 +46,12 @@ public final class ConstructToolScreen extends Screen {
         // 被收集进模型）会被旧值顶回去。没有新修改时行为完全不变（服务端 options/页面照旧生效）。
         boolean stale=localEdits!=sentEdits;
         if(stale)pendingValues=values(); else collect();
+        int oldPage = state.has("page") ? state.get("page").getAsInt() : 0;
         boolean error="error".equals(next.get("kind").getAsString());state=next;
         if(!error&&!stale)options=next.getAsJsonObject("options").deepCopy();
         if(!error&&!stale)tab=Math.max(0,Math.min(2,nextTab));waiting=0;
-        if(!stale)scroll=0;
+        if (!stale) scroll = !error && nextTab == 2 && next.get("page").getAsInt() < oldPage
+                ? Integer.MAX_VALUE : 0;
         clearWidgets();init();
     }
     private Map<String,String> values(){
@@ -94,13 +97,14 @@ public final class ConstructToolScreen extends Screen {
                     state.get("controller").getAsString(), options.get("displayName").getAsString(),
                     options.get("machineId").getAsString()).getString();
             lines=font.split(Component.literal(body),panel-12);
+            previous = next = null;
             if(!advanced&&!previewSource){
                 button(0,height-26,panel/2-2,tr("showCode"),()->{previewSource=true;clearWidgets();init();});
                 button(panel/2+2,height-26,panel/2-2,tr("save"),()->send(ConstructToolService.Action.EXPORT)).active=waiting==0&&state.get("pages").getAsInt()>0;
             }else{
             int quarter=panel/4;
-            button(0,height-26,quarter-2,tr("previous"),()->send(ConstructToolService.Action.PREVIOUS_PAGE));
-            button(quarter,height-26,quarter-2,tr("next"),()->send(ConstructToolService.Action.NEXT_PAGE));
+            previous = button(0,height-26,quarter-2,tr("previous"),()->turn(-1));
+            next = button(quarter,height-26,quarter-2,tr("next"),()->turn(1));
             button(quarter*2,height-26,quarter-2,tr("copyPage"),()->minecraft.keyboardHandler.setClipboard(state.get("preview").getAsString()));
             button(quarter*3,height-26,panel-quarter*3,tr("save"),()->send(ConstructToolService.Action.EXPORT)).active=waiting==0&&state.get("pages").getAsInt()>0;
             }
@@ -118,6 +122,14 @@ public final class ConstructToolScreen extends Screen {
     /** 作者真的改了控件：记一代本地编辑；程序化回填不计数。 */
     private void edited(){if(!programmatic)localEdits++;}
     private int y(int r){return formTop(height)+r*row;}
+    private int visibleLines() { return Math.max(1, (height - 112) / 10); }
+
+    private void turn(int direction) {
+        int target = ScreenLayout.previewOffset(scroll, lines.size(), visibleLines(), direction);
+        if (target != scroll) scroll = target;
+        else send(direction < 0 ? ConstructToolService.Action.PREVIOUS_PAGE : ConstructToolService.Action.NEXT_PAGE);
+    }
+
     private void page(int next){collect();tab=next;scroll=0;clearWidgets();init();}
     private Component formatLabel() {
         return tr("format", tr("format." + options.get("format").getAsString()));
@@ -160,12 +172,43 @@ public final class ConstructToolScreen extends Screen {
     @Override public void render(GuiGraphics g,int mouseX,int mouseY,float partial){
         renderBackground(g);g.drawCenteredString(font,title,width/2,7,0xffffff);
         String notice=state.get("message").getAsString();
+        if ("error".equals(state.get("kind").getAsString())) {
+            notice = switch (notice) {
+                case ConstructExport.WORLD_CHANGED -> tr("worldChanged").getString();
+                case ConstructExport.SETTINGS_CHANGED -> tr("settingsChanged").getString();
+                case ConstructExport.NEED_PREVIEW -> tr("needPreview").getString();
+                default -> notice;
+            };
+        }
         Component header=notice.isBlank()?tr("summary",state.get("count").getAsInt(),state.get("bounds").getAsString()):tr(state.get("kind").getAsString(),notice);
         g.drawString(font,font.plainSubstrByWidth(header.getString(),panel),left,49,notice.isBlank()?0xffffff:0xffcc88);
         if(tab==2){
-            g.drawString(font,font.plainSubstrByWidth(tr("target",state.get("filename").getAsString(),state.get("page").getAsInt()+1,state.get("pages").getAsInt()).getString(),panel),left,62,0xcccccc);
-            int visible=Math.max(1,(height-110)/10);scroll=Math.max(0,Math.min(scroll,Math.max(0,lines.size()-visible)));
+            int visible = visibleLines(), max = Math.max(0, lines.size() - visible);
+            scroll = Math.max(0, Math.min(scroll, max));
+            int part = state.get("page").getAsInt(), parts = state.get("pages").getAsInt();
+            if (previous != null) {
+                previous.active = waiting == 0 && (scroll > 0 || part > 0);
+                next.active = waiting == 0 && (scroll < max || part + 1 < parts);
+            }
+            String range = max == 0 ? "" : tr("lineRange", scroll + 1, scroll + visible, lines.size()).getString();
+            int room = Math.max(0, panel - font.width(range) - 6);
+            String filename = state.get("filename").getAsString();
+            String target = tr("target", filename, part + 1, parts).getString();
+            if (font.width(target) > room) {
+                String pages = "  " + (part + 1) + "/" + parts;
+                int available = Math.max(0, room - font.width(pages));
+                String name = font.width(filename) <= available ? filename
+                        : font.plainSubstrByWidth(filename, Math.max(0, available - font.width("…"))) + "…";
+                target = name + pages;
+            }
+            g.drawString(font,target,left,62,0xcccccc);
+            g.drawString(font,range,left+panel-font.width(range),62,0x99ddff);
             g.fill(left,77,left+panel,height-32,0xc0000000);
+            if (max > 0) {
+                int track = height - 109, thumb = Math.max(6, track * visible / lines.size());
+                int y = 77 + (track - thumb) * scroll / max;
+                g.fill(left+panel-4,y,left+panel-1,y+thumb,0xff99ddff);
+            }
             for(int i=0;i<visible&&i+scroll<lines.size();i++)g.drawString(font,lines.get(i+scroll),left+4,80+i*10,0xe0e0e0);
         }else{
             if(height>=200)g.drawString(font,font.plainSubstrByWidth(tr("origin",state.get("controller").getAsString()).getString(),panel),left,61,0xaaaaaa);
@@ -173,6 +216,9 @@ public final class ConstructToolScreen extends Screen {
             if(height>=230)g.drawString(font,font.plainSubstrByWidth(tr(!advanced?(tab==0?"quickSelectionHelp":"quickExportHelp"):(tab==0?"selectionHelp":"fieldsHelp")).getString(),panel),left,height-12,0x999999);
         }
         super.render(g,mouseX,mouseY,partial);
+        if (tab == 2 && mouseX >= left && mouseX < left + panel && mouseY >= 61 && mouseY < 74)
+            g.renderTooltip(font, tr("target", state.get("filename").getAsString(),
+                    state.get("page").getAsInt() + 1, state.get("pages").getAsInt()), mouseX, mouseY);
         if(!notice.isBlank()&&mouseX>=left&&mouseX<left+panel&&mouseY>=48&&mouseY<60)g.renderTooltip(font,header,mouseX,mouseY);
     }
     @Override public boolean mouseScrolled(double x,double y,double delta){if(tab==2){scroll-=delta*3;return true;}return super.mouseScrolled(x,y,delta);}

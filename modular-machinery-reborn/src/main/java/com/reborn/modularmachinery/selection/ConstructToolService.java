@@ -59,7 +59,8 @@ public final class ConstructToolService {
                 }
                 case EXPORT -> {
                     checkControllerRange(player,session);
-                    Path saved=ConstructExport.save(player.level(),session,MachineDirectory.directory().resolveSibling("exports"));
+                    ConstructOptions requested=ConstructOptions.read(JsonParser.parseString(json).getAsJsonObject());
+                    Path saved=ConstructExport.save(player.level(),session,MachineDirectory.directory().resolveSibling("exports"),requested);
                     sync(player,true,1,"saved",saved.getFileName().toString());return;
                 }
                 case PREVIOUS_PAGE -> {session.previewPage=Math.max(0,session.previewPage-1);tab=2;}

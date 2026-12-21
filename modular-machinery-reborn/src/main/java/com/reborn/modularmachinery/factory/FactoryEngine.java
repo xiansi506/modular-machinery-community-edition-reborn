@@ -958,15 +958,35 @@ public final class FactoryEngine {
                 .map(CompoundTag.class::cast).filter(entry -> entry.contains(FactoryThread.TAG_ACTIVE_RECIPE));
     }
 
+    /** The first blocking entry, in save order. Never discard the other paid slots. */
+    public record ResumeIssue(@Nullable ResourceLocation id, boolean missing, boolean legacy) {
+        public static ResumeIssue describe(ResourceLocation id, @Nullable MachineRecipe recipe,
+                                           @Nullable CompoundTag state) {
+            return new ResumeIssue(id, recipe == null, state == null || state.getString("definition").isEmpty());
+        }
+    }
+
+    @Nullable
+    public static ResumeIssue firstResumeIssue(CompoundTag tag, ResourceLocation owner,
+                                             java.util.function.Function<ResourceLocation, MachineRecipe> resolve) {
+        var entries = savedWork(tag).iterator();
+        while (entries.hasNext()) {
+            CompoundTag entry = entries.next();
+            ResourceLocation id = ResourceLocation.tryParse(entry.getString(FactoryThread.TAG_ACTIVE_RECIPE));
+            if (id == null) return new ResumeIssue(null, false, true);
+            MachineRecipe recipe = resolve.apply(id);
+            CompoundTag state = entry.getCompound("scriptExecution");
+            if (recipe == null || !recipe.belongsTo(owner) || !recipe.canRestoreExecutionState(state)) {
+                return ResumeIssue.describe(id, recipe, state);
+            }
+        }
+        return null;
+    }
+
     /** Do not partially restore a paused factory and silently drop a changed recipe. */
     public static boolean canResume(CompoundTag tag, ResourceLocation owner,
                                     java.util.function.Function<ResourceLocation, MachineRecipe> resolve) {
-        return savedWork(tag).allMatch(entry -> {
-            FactoryThread.SavedCraft saved = FactoryThread.load(entry);
-            MachineRecipe recipe = saved == null ? null : resolve.apply(saved.recipeId());
-            return recipe != null && recipe.belongsTo(owner)
-                    && recipe.canRestoreExecutionState(entry.getCompound("scriptExecution"));
-        });
+        return firstResumeIssue(tag, owner, resolve) == null;
     }
 
     /** Snapshot-local migration starts at zero for legacy/malformed metadata; live high water is merged later. */

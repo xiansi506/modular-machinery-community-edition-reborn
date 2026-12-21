@@ -1,6 +1,10 @@
 package com.reborn.modularmachinery.authoring;
 
 import com.google.gson.*;
+import com.reborn.modularmachinery.recipe.LiteralNbt;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.registries.ForgeRegistries;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.*;
@@ -14,7 +18,7 @@ public final class RecipeQuickEdit {
         JsonArray array = root.getAsJsonArray("requirements");
         for (int i=0;i<array.size();i++) if (array.get(i).isJsonObject()) {
             JsonObject req = array.get(i).getAsJsonObject();
-            if (input == !"output".equals(text(req,"io-type"))) result.add(i);
+            if (input == !"output".equalsIgnoreCase(text(req,"io-type"))) result.add(i);
         }
         return List.copyOf(result);
     }
@@ -87,6 +91,23 @@ public final class RecipeQuickEdit {
         if (!RecipeDocument.TYPES.contains(kind)) throw new IllegalArgumentException("Unsupported resource type");
         JsonObject next=original!=null&&RecipeDocument.kind(original).equals(kind)?original.deepCopy():RecipeDocument.requirement(kind);
         String key=RecipeDocument.resourceKey(kind);if(!key.isEmpty())next.addProperty(key,id);return next;
+    }
+    /** Both editor modes replace the ingredient, never the configured quantity or chance. */
+    public static JsonObject ghostResource(JsonObject original, String kind, Object value) {
+        if (original != null && !kind.equals(RecipeDocument.kind(original)))
+            throw new IllegalArgumentException("Incompatible drop target");
+        if ("item".equals(kind) && value instanceof ItemStack stack && !stack.isEmpty()) {
+            JsonObject next = resource(original, kind, ForgeRegistries.ITEMS.getKey(stack.getItem()).toString());
+            next.remove("nbt");
+            next.remove("nbt-display");
+            if (stack.hasTag()) next.add("nbt", LiteralNbt.encode(stack.getTag()));
+            return next;
+        }
+        if ("fluid".equals(kind) && value instanceof FluidStack fluid && !fluid.isEmpty())
+            return resource(original, kind, ForgeRegistries.FLUIDS.getKey(fluid.getFluid()).toString());
+        if ("gas".equals(kind) && value instanceof String id && !id.isBlank())
+            return resource(original, kind, id);
+        throw new IllegalArgumentException("Invalid dropped ingredient");
     }
     /** Returns false for range/complex amounts: scrolling must never flatten them. */
     public static boolean adjust(JsonObject req, int delta) {

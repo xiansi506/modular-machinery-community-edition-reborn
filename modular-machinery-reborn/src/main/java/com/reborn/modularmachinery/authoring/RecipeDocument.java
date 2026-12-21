@@ -1,5 +1,6 @@
 package com.reborn.modularmachinery.authoring;
 
+import net.minecraft.network.chat.Component;
 import com.google.gson.*;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
@@ -24,7 +25,7 @@ public final class RecipeDocument {
     private RecipeDocument() {}
 
     public static ResourceLocation id(String value) {
-        ResourceLocation id = value.contains(":") ? ResourceLocation.tryParse(value) : null;
+        ResourceLocation id = value.indexOf(':') > 0 ? ResourceLocation.tryParse(value) : null;
         if (id == null || value.length()>256) throw new IllegalArgumentException("Use a complete resource ID: namespace:path (at most 256 characters)");
         for(String segment:id.getPath().split("/",-1))if(segment.isEmpty()||segment.equals(".")||segment.equals(".."))throw new IllegalArgumentException("Recipe ID must have a safe nonempty resource path");
         return id;
@@ -273,38 +274,62 @@ public final class RecipeDocument {
     }
 
     public static List<String> summary(JsonObject root) {
-        List<String> result = new ArrayList<>();
+        return summaryComponents(root).stream().map(Component::getString).toList();
+    }
+
+    static Component label(String key, Object... args) {
+        return Component.translatable("editor.modular_machinery_reborn." + key, args);
+    }
+
+    static List<Component> summaryComponents(JsonObject root) {
+        List<Component> result = new ArrayList<>();
         String duration=root.has("recipeTime")?root.get("recipeTime").getAsString():"100";
-        result.add("20 tick = 1 s | " + duration + " tick | max-parallelism: " + (root.has("max-parallelism") ? root.get("max-parallelism") : "machine"));
-        result.add("Base values for ONE craft; chance, scripts, modifiers, triggers and parallelism may change totals.");
+        result.add(label("review.time", duration, root.has("max-parallelism")
+                ? root.get("max-parallelism").getAsString() : label("review.machine")));
+        result.add(label("review.base"));
         if (root.has("requirements")) for (JsonElement element : root.getAsJsonArray("requirements")) {
             JsonObject req = element.getAsJsonObject(); String kind = kind(req), key = amountKey(kind), resource = resourceKey(kind);
-            if(!TYPES.contains(kind)) {result.add(req.get("type").getAsString()+": advanced requirement; see source and JEI after installation.");continue;}
+            if(!TYPES.contains(kind)) {result.add(label("review.advanced", req.get("type").getAsString()));continue;}
             JsonElement raw = req.get(key); if (raw == null && kind.equals("ember")) raw = req.get("ember");
             if (raw == null && kind.equals("compressed_air")) raw = req.get("amount");
             // The fluid parser defaults an omitted amount to 1, the same default items get; the summary must not contradict it.
             String amount = raw == null ? (kind.equals("item") || kind.equals("fluid") ? "1" : "0") : raw.getAsString();
-            String total = perTick(req) && (raw != null || kind.equals("fluid")) ? " | base total " + number(amount).multiply(number(duration)).stripTrailingZeros().toPlainString() + " " + unit(kind) : "";
+            String total = perTick(req) && (raw != null || kind.equals("fluid")) ? number(amount).multiply(number(duration)).stripTrailingZeros().toPlainString() : "";
             if (req.has("minAmount") || req.has("maxAmount")) { amount = (req.has("minAmount") ? req.get("minAmount") : amount) + ".." + (req.has("maxAmount") ? req.get("maxAmount") : amount); total = ""; }
-            result.add(req.get("io-type").getAsString() + " " + kind + " " + (req.has(resource) ? req.get(resource).getAsString() + " " : "") + amount + " " + unit(kind) + (perTick(req) ? "/tick" : "/craft") + total
-                + (req.has("chance") ? " | chance " + req.get("chance") : "") + (req.has("selector-tag") ? " | selector " + req.get("selector-tag") : "") + (req.has("pressure") ? " | " + req.get("pressure") + " bar" : ""));
+            Component units = switch (kind) {
+                case "item", "lightning", "will", "mana", "ember", "aura" -> label("review.unit." + kind);
+                default -> Component.literal(unit(kind));
+            };
+            var line = Component.empty().append(label("direction." + req.get("io-type").getAsString().toLowerCase(Locale.ROOT)))
+                    .append(" ").append(label("resource." + kind)).append(" ");
+            if (req.has(resource)) line.append(req.get(resource).getAsString()).append(" ");
+            line.append(amount + " ").append(units).append(label(perTick(req) ? "review.tick" : "review.craft"));
+            if (!total.isEmpty()) line.append(label("review.total", total, units));
+            if (req.has("chance")) line.append(label("review.chance", req.get("chance").getAsString()));
+            if (req.has("selector-tag")) line.append(label("review.selector", req.get("selector-tag").getAsString()));
+            if (req.has("pressure")) line.append(" | " + req.get("pressure") + " bar");
+            result.add(line);
         }
         return result;
     }
 
     /** Heuristic only: custom/dynamic ports and selector visibility still require gameplay verification. */
     public static List<String> portWarnings(JsonObject root, MachineDefinition machine) {
-        Set<String> warnings = new LinkedHashSet<>();
+        return portWarningComponents(root, machine).stream().map(Component::getString).toList();
+    }
+
+    static List<Component> portWarningComponents(JsonObject root, MachineDefinition machine) {
+        Set<Component> warnings = new LinkedHashSet<>();
         if (!root.has("requirements")) return List.of();
         for (JsonElement entry : root.getAsJsonArray("requirements")) {
-            JsonObject req = entry.getAsJsonObject(); String kind = kind(req), io = req.get("io-type").getAsString();
+            JsonObject req = entry.getAsJsonObject(); String kind = kind(req), io = req.get("io-type").getAsString().toLowerCase(Locale.ROOT);
             String token = kind.equals("gas") ? "fluid" : kind.equals("lifeessence") ? "lifeessence" : kind;
             if (!TYPES.contains(kind)) continue;
             boolean found = machine.pattern().positions().values().stream().flatMap(Collection::stream).anyMatch(m -> m.descriptor().contains(token) && m.descriptor().contains(io));
-            if (!found) warnings.add("No obvious " + kind + " " + io + " port in base pattern of " + machine.id() + "; check dynamic/custom ports.");
+            if (!found) warnings.add(label("review.port", machine.id().toString(), label("resource." + kind), label("direction." + io)));
             if (req.has("selector-tag") && !machine.hasDynamicPatterns()) {
                 String tag = req.get("selector-tag").getAsString();
-                if (machine.pattern().positions().keySet().stream().noneMatch(pos -> tag.equals(machine.pattern().tag(pos)))) warnings.add("Missing base selector-tag '" + tag + "' in " + machine.id());
+                if (machine.pattern().positions().keySet().stream().noneMatch(pos -> tag.equals(machine.pattern().tag(pos)))) warnings.add(label("review.tag", tag, machine.id().toString()));
             }
         }
         return List.copyOf(warnings);

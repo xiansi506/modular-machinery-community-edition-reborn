@@ -1,6 +1,6 @@
 # Structure authoring tool
 
-For **MMCER 0.129.0 / Minecraft 1.20.1 / Forge**, protocol **14**. Use updated clients and servers for the character export options. Creative mode and permission level 2 are required.
+For **MMCER 0.129.1 / Minecraft 1.20.1 / Forge**, protocol **14**. Use updated clients and servers for the character export options. Creative mode and permission level 2 are required.
 
 Use this tool when you have built the structure in a world. Select the blocks, right-click the controller and export a machine definition. [Install the result](#formats-and-saving) before adding a [processing recipe](Visual-recipe-editor.md). For a ready-made structure, start with the [three-block example](Quickstart.md).
 

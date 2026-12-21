@@ -2,7 +2,7 @@
 
 [English guides](README.md) · [中文教程](../使用说明.md#先做出第一块石头) · [Example files](../../examples/docs-quickstart/)
 
-**MMCER 0.129.0 · Minecraft 1.20.1 · Forge · Java 17 · protocol 14**
+**MMCER 0.129.1 · Minecraft 1.20.1 · Forge · Java 17 · protocol 14**
 
 Start with one cobblestone and three blocks. This example needs only MMCER. You can add power, JEI or KubeJS later. Use a creative test world with command permission level 2. On a dedicated server, install the same mod version on both sides and put the data pack in the server’s active world.
 

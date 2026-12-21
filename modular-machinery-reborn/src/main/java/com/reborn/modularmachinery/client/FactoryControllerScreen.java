@@ -663,7 +663,7 @@ public final class FactoryControllerScreen extends AbstractContainerScreen<Facto
         }
         int extraInfoLines = wrappedLineCount(extraInfo);
         int blueprintLines = 1;
-        int statusLines = wrap(Component.translatable(this.menu.status().translationKey())).size();
+        int statusLines = wrap(controllerStatusText()).size();
         int threadsLines = this.menu.maxThreads() > 0 ? 1 : 0;
         int parallelismLines = this.menu.maxParallelism() > 1 && parallelism() > 1 ? 2 : 0;
         boolean hasBlueprint = machine != null && blueprintLabel(machine) != null;
@@ -779,7 +779,7 @@ public final class FactoryControllerScreen extends AbstractContainerScreen<Facto
             graphics.drawString(this.font, Component.translatable(MachineControllerMenu.STATUS_KEY), x, y, WHITE,
                     true);
         }
-        for (FormattedCharSequence line : wrap(Component.translatable(this.menu.status().translationKey()))) {
+        for (FormattedCharSequence line : wrap(controllerStatusText())) {
             if (!counter.take()) {
                 break;
             }
@@ -798,9 +798,9 @@ public final class FactoryControllerScreen extends AbstractContainerScreen<Facto
 
         // The original drew this after the last line (:237-242). It is now positioned by the layout, so a tall
         // payload moves it up instead of pushing it onto the player grid or off the panel.
-        graphics.drawString(this.font, Component.translatable(CONTROLLER_KEY + "footer",
+        MachineControllerScreen.drawFooter(graphics, this.font, Component.translatable(CONTROLLER_KEY + "footer",
                 this.menu.usedTimeAvg(), formatSearchMillis(this.menu.searchUsedTimeAvg()), workMode()), x,
-                Math.min(y, block.footerY), WHITE, true);
+                Math.min(y, block.footerY), WRAP_WIDTH);
         graphics.pose().popPose();
         graphics.disableScissor();
     }
@@ -842,6 +842,11 @@ public final class FactoryControllerScreen extends AbstractContainerScreen<Facto
             this.index++;
             return true;
         }
+    }
+
+    private Component controllerStatusText() {
+        Component reason = menu.machine().pausedReason();
+        return reason != null ? reason : Component.translatable(menu.status().translationKey());
     }
 
     /** {@code GuiFactoryController#drawFactoryThreadsInfo} ({@code :267-275}). */
@@ -1020,10 +1025,7 @@ public final class FactoryControllerScreen extends AbstractContainerScreen<Facto
      * makes "panel-local + inherited origin" the one origin this screen uses.
      */
     public static int[] textBlockRect() {
-        int left = (int) (TEXT_DRAW_OFFSET_X * FONT_SCALE);
-        int top = (int) (TEXT_DRAW_OFFSET_Y * FONT_SCALE);
-        int bottom = (int) (ScreenLayout.FactoryPanel.availableEnd() * FONT_SCALE);
-        return new int[] {left, top, PANEL_WIDTH - left, bottom - top};
+        return ScreenLayout.FactoryPanel.textRect();
     }
 
     /**
@@ -1042,7 +1044,7 @@ public final class FactoryControllerScreen extends AbstractContainerScreen<Facto
      *  [7]  scrollbar left                    94
      *  [8]  scrollbar top                     8
      *  [9]  scrollbar height                  197
-     *  [10] text block origin x (panel px)     113 * 0.72
+     *  [10] text block origin x (panel px)     113
      *  [11] text block origin y (panel px)     12  * 0.72
      *  [12] information wrap width (scaled px) 135 / 0.72
      *  [13] font scale                         0.72
@@ -1061,7 +1063,7 @@ public final class FactoryControllerScreen extends AbstractContainerScreen<Facto
                 FACTORY_ELEMENT_WIDTH, FACTORY_ELEMENT_HEIGHT, MAX_PAGE_ELEMENTS,
                 RECIPE_QUEUE_OFFSET_X, RECIPE_QUEUE_OFFSET_Y,
                 SCROLLBAR_LEFT, SCROLLBAR_TOP, SCROLLBAR_HEIGHT,
-                (int) (TEXT_DRAW_OFFSET_X * FONT_SCALE), (int) (TEXT_DRAW_OFFSET_Y * FONT_SCALE),
+                TEXT_DRAW_OFFSET_X, (int) (TEXT_DRAW_OFFSET_Y * FONT_SCALE),
                 WRAP_WIDTH, (int) (FONT_SCALE * 100), ROW_LABEL_X, ROW_WRAP_WIDTH, ROW_TEXT_Y,
                 LINE, SPACER_GAP, BLOCK_GAP, FACTORY_ELEMENT_HEIGHT + 1,
                 // [21] and [22] are the text block's origin in *panel* pixels, which is what the queue area has

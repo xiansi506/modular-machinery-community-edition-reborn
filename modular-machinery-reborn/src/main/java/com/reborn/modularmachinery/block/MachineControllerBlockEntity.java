@@ -844,13 +844,16 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         // A factory controller does not run the single-craft state machine at all: it runs N independent
         // settlements instead. Everything above is shared (structure check, hatches, buses and modifiers, the
         // redstone gate), and everything below belongs to the one-craft-per-machine engine.
-        if (be.pausedFactoryMachine != null && (!be.factoryEnabled || be.pendingFactoryState == null
-                || !be.pausedFactoryMachine.equals(be.machineId)
-                || !FactoryEngine.canResume(be.pendingFactoryState, be.machineId, id -> be.recipeForMachine(level, id)))) {
-            be.status = ControllerStatus.NO_RECIPE;
-            be.recordStartFailureKey("craftcheck.failure.factory.paused");
-            be.recordTiming(tickStart, searchNanos);
-            return;
+        if (be.pausedFactoryMachine != null) {
+            boolean ready = be.factoryEnabled && be.pendingFactoryState != null && be.pausedFactoryMachine.equals(be.machineId);
+            var issue = ready ? FactoryEngine.firstResumeIssue(be.pendingFactoryState, be.machineId,
+                    id -> be.recipeForMachine(level, id)) : null;
+            if (!ready || issue != null) {
+                be.status = ControllerStatus.NO_RECIPE;
+                be.recordStartFailureKey("craftcheck.failure.factory.paused", issue);
+                be.recordTiming(tickStart, searchNanos);
+                return;
+            }
         }
         if (be.factoryEnabled) {
             if (be.pendingFactoryState != null) {
@@ -885,7 +888,8 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         MachineRecipe recipe = be.resolveRecipe(level);
         if (be.activeRecipeId != null && recipe == null) {
             be.status = ControllerStatus.NO_RECIPE;
-            be.recordStartFailureKey("craftcheck.failure.recipe.paused");
+            be.recordStartFailureKey("craftcheck.failure.recipe.paused", FactoryEngine.ResumeIssue.describe(
+                    be.activeRecipeId, be.recipeForMachine(level, be.activeRecipeId), be.pendingExecutionState));
             be.recordTiming(tickStart, searchNanos);
             return;
         }
@@ -2247,10 +2251,28 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         return isServerSide() ? this.startFailureCause : this.clientFailureCause;
     }
 
+    @Nullable private FactoryEngine.ResumeIssue resumeIssue;
+
+    @Nullable
+    public Component pausedReason() {
+        String key = startFailureKey();
+        boolean factory = "craftcheck.failure.factory.paused".equals(key);
+        if (!factory && !"craftcheck.failure.recipe.paused".equals(key)) return null;
+        if (resumeIssue == null || resumeIssue.id() == null) return Component.translatable(key);
+        String reason = resumeIssue.legacy() ? "legacy" : resumeIssue.missing() ? "missing" : "changed";
+        return Component.translatable(factory ? "mmcer.resume.factory" : "mmcer.resume.machine")
+                .append(Component.translatable("mmcer.resume." + reason, resumeIssue.id().toString()));
+    }
+
     private void recordStartFailureKey(@Nullable String key) {
-        if (java.util.Objects.equals(key, this.startFailureKey)) {
+        recordStartFailureKey(key, null);
+    }
+
+    private void recordStartFailureKey(@Nullable String key, @Nullable FactoryEngine.ResumeIssue issue) {
+        if (java.util.Objects.equals(key, this.startFailureKey) && java.util.Objects.equals(issue, resumeIssue)) {
             return;
         }
+        resumeIssue = issue;
         this.startFailureKey = key;
         this.clientStartFailure = failureIndex(key);
         this.setChanged();
@@ -2293,6 +2315,7 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         if (!java.util.Objects.equals(lockedRecipe, recipe)) {
             lockedRecipe = recipe;
             startFailureKey = null;
+            resumeIssue = null;
             clientStartFailure = NO_START_FAILURE;
             startFailureCause = null;
             setChanged();
@@ -2998,6 +3021,9 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
         // survive a reload verbatim — the original persisted them for the same reason.
         smartInterfaces.load(tag);
         this.startFailureKey = tag.contains("startFailure") ? tag.getString("startFailure") : null;
+        ResourceLocation blocked = tag.contains("resumeRecipe") ? ResourceLocation.tryParse(tag.getString("resumeRecipe")) : null;
+        resumeIssue = blocked == null ? null : new FactoryEngine.ResumeIssue(blocked,
+                tag.getBoolean("resumeMissing"), tag.getBoolean("resumeLegacy"));
         // The mirror is derived, never left implicit: a save with no failure (or a key this build does not know)
         // must come back as NO_START_FAILURE, not as the field's old default of key 0.
         this.clientStartFailure = failureIndex(this.startFailureKey);
@@ -3009,7 +3035,13 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
      */
     @Override
     public CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+        CompoundTag tag = saveWithoutMetadata();
+        if (resumeIssue != null && resumeIssue.id() != null) {
+            tag.putString("resumeRecipe", resumeIssue.id().toString());
+            tag.putBoolean("resumeMissing", resumeIssue.missing());
+            tag.putBoolean("resumeLegacy", resumeIssue.legacy());
+        }
+        return tag;
     }
 
     @Override

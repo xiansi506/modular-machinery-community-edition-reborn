@@ -1,6 +1,6 @@
 # ME 自动化：总线、机械样板供应器与镜像
 
-适用于 **MMCER 0.129.0 / Minecraft 1.20.1 / Forge**，协议 **14**。
+适用于 **MMCER 0.129.1 / Minecraft 1.20.1 / Forge**，协议 **14**。
 
 想让大型多方块机器彻底告别手塞材料、完美融入 AE2 全自动产线，你需要认识 MMCER 里的三个 AE2 专属部件（**需要安装 AE2**；如果要让 ME 顺便搬运气体，还需要再装 **Mekanism + Applied Mekanistics 1.4.3**）。
 

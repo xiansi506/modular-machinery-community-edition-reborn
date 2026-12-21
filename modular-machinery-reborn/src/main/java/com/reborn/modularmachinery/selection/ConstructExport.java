@@ -18,6 +18,9 @@ import java.util.*;
 
 /** One world snapshot feeds each export format. The emitted definition is checked before preview and save. */
 public final class ConstructExport {
+    public static final String WORLD_CHANGED = "World data changed; refresh the preview";
+    public static final String SETTINGS_CHANGED = "Export settings changed; preview again";
+    public static final String NEED_PREVIEW = "Preview the current selection before exporting";
     private static final Gson JSON=new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     static final int MAX_EXPORT_LENGTH = 4 * 1024 * 1024;
     public static final int PAGE_SIZE=8000;
@@ -112,9 +115,13 @@ public final class ConstructExport {
         String name=MachineFragmentWriter.fileNameFor(player,LocalDateTime.now());if(session.options().format()==ConstructOptions.Format.KUBEJS)name=name.substring(0,name.length()-5)+".js";
         return new Draft(session.revision(),name,content);
     }
+    public static Path save(Level world,ConstructSession session,Path directory,ConstructOptions requested)throws IOException{
+        if (!session.options().equals(requested)) throw new IllegalArgumentException(SETTINGS_CHANGED);
+        return save(world,session,directory);
+    }
     public static Path save(Level world,ConstructSession session,Path directory)throws IOException{
-        Draft draft=session.draft;if(draft==null||draft.revision()!=session.revision())throw new IllegalArgumentException("Preview the current selection before exporting");
-        if(!content(definition(world,session),session.options().format()).equals(draft.content()))throw new IllegalArgumentException("World data changed; refresh the preview");
+        Draft draft=session.draft;if(draft==null||draft.revision()!=session.revision())throw new IllegalArgumentException(NEED_PREVIEW);
+        if(!content(definition(world,session),session.options().format()).equals(draft.content()))throw new IllegalArgumentException(WORLD_CHANGED);
         Path saved=MachineFragmentWriter.write(directory,draft.filename(),draft.content());session.clear();return saved;
     }
 }

@@ -331,7 +331,7 @@ public final class MachineControllerScreen extends AbstractContainerScreen<Machi
         int statusLines = wrap(Component.translatable(menu.status().translationKey())).size();
         int failures = 0;
         for (String failure : failureLines(menu.startFailureKey())) {
-            for (FormattedCharSequence ignored : wrap(Component.translatable(failure))) {
+            for (FormattedCharSequence ignored : wrap(failureText(failure))) {
                 failures++;
             }
         }
@@ -497,7 +497,7 @@ public final class MachineControllerScreen extends AbstractContainerScreen<Machi
             y += 15;
 
             for (String failure : failureLines(menu.startFailureKey())) {
-                for (FormattedCharSequence line : wrap(Component.translatable(failure))) {
+                for (FormattedCharSequence line : wrap(failureText(failure))) {
                     if (counter.take()) {
                         graphics.drawString(font, line, x, y, RED, true);
                         y += LINE;
@@ -548,9 +548,9 @@ public final class MachineControllerScreen extends AbstractContainerScreen<Machi
         // `block.footerY` is the original's position while the block is short, and the region's floor the moment
         // the block is tall —so a long payload moves the closing line up instead of pushing it onto the player
         // grid, which is the shipped 0.24.1 defect.
-        graphics.drawString(font, Component.translatable(KEY + "footer",
+        drawFooter(graphics, font, Component.translatable(KEY + "footer",
                 menu.usedTimeAvg(), formatSearchMillis(menu.searchUsedTimeAvg()), workMode()), x,
-                Math.min(FOOTER_Y, block.footerY), WHITE, true);
+                Math.min(FOOTER_Y, block.footerY - ScreenLayout.ControllerPanel.startY()), WRAP_WIDTH);
 
         graphics.pose().popPose();
         graphics.disableScissor();
@@ -582,6 +582,11 @@ public final class MachineControllerScreen extends AbstractContainerScreen<Machi
             this.index++;
             return true;
         }
+    }
+
+    private Component failureText(String key) {
+        Component reason = menu.machine().pausedReason();
+        return reason != null ? reason : Component.translatable(key);
     }
 
     /**
@@ -724,5 +729,14 @@ public final class MachineControllerScreen extends AbstractContainerScreen<Machi
 
     private List<FormattedCharSequence> wrap(Component text) {
         return font.split(text, WRAP_WIDTH);
+    }
+
+    static void drawFooter(GuiGraphics graphics, net.minecraft.client.gui.Font font,
+                           Component message, int x, int y, int width) {
+        String text = message.getString();
+        if (font.width(text) > width) {
+            text = font.plainSubstrByWidth(text, width - font.width("...")) + "...";
+        }
+        graphics.drawString(font, text, x, y, WHITE, true);
     }
 }

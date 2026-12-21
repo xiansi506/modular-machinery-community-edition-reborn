@@ -5,7 +5,9 @@ gradle.beforeProject { project ->
         sets.java.srcDir('src/gameTest/java')
         sets.resources.srcDir('src/gameTest/resources')
         project.minecraft.runs.create('gameTestServer') {
-            workingDirectory project.file('build/gametest-world')
+            // The 100-factory grid extends beyond the reset area of the structure template.
+            // Keep each run isolated, including local reruns without a preceding clean.
+            workingDirectory project.file("build/gametest-world/${java.util.UUID.randomUUID()}")
             property 'forge.enabledGameTestNamespaces', 'modular_machinery_reborn'
             mods { modular_machinery_reborn { source sets } }
         }

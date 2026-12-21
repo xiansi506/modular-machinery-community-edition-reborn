@@ -2,8 +2,14 @@ package com.reborn.modularmachinery.block;
 
 import com.reborn.modularmachinery.api.event.*;
 import com.reborn.modularmachinery.recipe.MachineRecipe;
+import com.reborn.modularmachinery.compat.ModCompat;
+import com.reborn.modularmachinery.compat.mekanism.MekanismModule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -64,6 +70,290 @@ public final class FactoryLifecycleTest {
         void run(int ticks) {
             for (int i=0;i<ticks;i++) MachineControllerBlockEntity.tick(world,pos,be.getBlockState(),be);
         }
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void diagnoseWithoutOptionalMods(GameTestHelper t) {
+        Rig r = new Rig(t,true,0);
+        r.run(30);
+        var lines = diagnose(t,r);
+        String section = MekanismModule.installed() ? "gas_restore" : "gas_skipped";
+        t.assertTrue(lines.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents tr
+                && tr.getKey().endsWith(".diagnose."+section)), "wrong optional gas diagnostic");
+        t.assertTrue(lines.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents tr
+                && tr.getKey().endsWith(".diagnose.recipe_summary")), "diagnosis stopped before recipe summary");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void optionalModuleBoundaries(GameTestHelper t) {
+        for (var module : ModCompat.knownModules()) {
+            String dependency = module.requiresModid();
+            if (dependency != null && !net.minecraftforge.fml.ModList.get().isLoaded(dependency)) {
+                t.assertTrue(!ModCompat.registered().containsKey(module.id()),"registered without "+dependency);
+            }
+        }
+        if (!MekanismModule.installed()) {
+            Rig rig = new Rig(t,false,0);
+            var hatch = rig.hatch(rig.pos.west());
+            t.assertTrue(!MekanismModule.gasPortReady() && MekanismModule.gasRestoreCounters().isEmpty()
+                    && MekanismModule.describeGasPort(hatch)==null && MekanismModule.describeGasInserts(hatch)==null
+                    && MekanismModule.menuGas(hatch)==null && MekanismModule.gasTooltip(hatch)==null
+                    && MekanismModule.gasDisplayName("mekanism:oxygen")==null
+                    && MekanismModule.gasTint("mekanism:oxygen")==0x9E9E9E,"absent Mekanism fallback");
+        }
+        if (!net.minecraftforge.fml.ModList.get().isLoaded("jade")) {
+            Rig ordinary = new Rig(t,false,1);
+            ordinary.run(30);
+            var messages = diagnose(t,ordinary);
+            t.assertTrue(messages.stream().noneMatch(line -> line.getContents() instanceof TranslatableContents tr
+                    && tr.getKey().endsWith(".diagnose.no_tagged_positions")), "false alarm on static structure");
+            t.assertTrue(messages.stream().noneMatch(line -> line.getContents() instanceof TranslatableContents tr
+                    && tr.getKey().endsWith(".diagnose.jade_replacer")), "Jade tooltip loaded without Jade");
+            t.assertTrue(messages.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents tr
+                    && tr.getKey().endsWith(".diagnose.section_fluid")), "Forge fluid checks skipped");
+        }
+        t.succeed();
+    }
+
+    private static List<Component> diagnose(GameTestHelper t, Rig r) {
+        List<Component> lines = new ArrayList<>();
+        CommandSource sink = new CommandSource() {
+            public void sendSystemMessage(Component message) { lines.add(message); }
+            public boolean acceptsSuccess() { return true; }
+            public boolean acceptsFailure() { return true; }
+            public boolean shouldInformAdmins() { return false; }
+        };
+        var server = r.world.getServer();
+        var source = server.createCommandSourceStack().withSource(sink).withLevel(r.world)
+                .withPosition(Vec3.atCenterOf(r.pos));
+        int result = server.getCommands().performPrefixedCommand(source,"mm-diagnose");
+        t.assertTrue(result==1, "diagnosis failed: "+lines);
+        return lines;
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void idleLockReload(GameTestHelper t) {
+        Rig r = new Rig(t,false,0);
+        r.run(30);
+        var lock = new ResourceLocation("mmcer_test","glass");
+        t.assertTrue(r.be.setLockedRecipe(lock),"lock rejected");
+        r.feed(0,Items.COBBLESTONE,4);
+        for (int i=0;i<2;i++) {
+            r.be.load(r.be.saveWithoutMetadata());
+            r.run(130);
+            t.assertTrue(lock.equals(r.be.lockedRecipe()) && r.energy()==r.initial
+                    && r.count(r.pos.west(),Items.COBBLESTONE)==4,"idle lock lost on load");
+        }
+        t.assertTrue(r.be.setLockedRecipe(null),"unlock failed");
+        r.run(180);
+        t.assertTrue(r.out(Items.STONE)==4 && r.initial-r.energy()==800,"unlock totals");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void legacyWithoutDefinition(GameTestHelper t) {
+        for (Rig r : List.of(new Rig(t,false,0),new Rig(t,true,1))) {
+            r.feed(0,Items.SAND,1);
+            r.run(50);
+            int paused = r.energy();
+            CompoundTag original = r.be.saveWithoutMetadata();
+            CompoundTag legacy = original.copy();
+            CompoundTag entry = legacy.contains("activeRecipe") ? legacy
+                    : legacy.getList("threadList",CompoundTag.TAG_COMPOUND).getCompound(0);
+            t.assertTrue(entry.getCompound("scriptExecution").contains("definition"),"missing test fingerprint");
+            entry.getCompound("scriptExecution").remove("definition");
+            r.be.load(legacy);
+            for (int i=0;i<2;i++) {
+                r.run(150);
+                var update = r.be.getUpdateTag();
+                t.assertTrue(r.be.pausedReason()!=null && update.getBoolean("resumeLegacy")
+                        && "mmcer_test:glass".equals(update.getString("resumeRecipe"))
+                        && r.be.hasPaidInputWork() && r.energy()==paused && r.out(Items.GLASS)==0,
+                        "unverifiable paid job resumed or missing warning");
+                r.be.load(r.be.saveWithoutMetadata());
+            }
+            r.be.load(original);
+            r.run(150);
+            t.assertTrue(r.out(Items.GLASS)==1 && r.initial-r.energy()==200 && r.be.pausedReason()==null,
+                    "verified backup failed to resume");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void mixedFactoryRestore(GameTestHelper t) {
+        Rig r = new Rig(t,true,0);
+        r.feed(0,Items.SAND,1);
+        r.feed(1,Items.COBBLESTONE,1);
+        r.run(50);
+        t.assertTrue(r.working()==2,"need both core and ordinary jobs");
+        var mirror = new MachineControllerBlockEntity(r.pos, r.be.getBlockState());
+        int paused = r.energy();
+        var manager = r.world.getRecipeManager();
+        var original = new ArrayList<Recipe<?>>(manager.getRecipes());
+        try {
+            CompoundTag snapshot = r.be.saveWithoutMetadata();
+            for (String name : List.of("glass","stone")) {
+                var id = new ResourceLocation("mmcer_test",name);
+                var reduced = new ArrayList<>(original);
+                reduced.removeIf(recipe -> recipe.getId().equals(id));
+                manager.replaceRecipes(reduced);
+                r.be.load(snapshot);
+                r.run(160);
+                var update = r.be.getUpdateTag();
+                t.assertTrue(update.getBoolean("resumeMissing") && id.toString().equals(update.getString("resumeRecipe"))
+                        && r.be.pausedReason()!=null && r.be.pausedReason().getString().contains(id.toString()),
+                        "wrong missing recipe in diagnostic: "+r.be.pausedReason());
+                mirror.load(update);
+                var report = diagnose(t,r);
+                t.assertTrue(report.get(report.size()-1).equals(r.be.pausedReason()),
+                        "diagnosis omitted the paused recipe");
+                t.assertTrue(mirror.pausedReason()!=null && mirror.pausedReason().getString().contains(id.toString()),
+                        "block update lost the first blocked recipe ID");
+                t.assertTrue(r.energy()==paused && r.out(Items.GLASS)==0 && r.out(Items.STONE)==0,
+                        "partially restored a paid snapshot");
+                snapshot = r.be.saveWithoutMetadata();
+                t.assertTrue(!snapshot.contains("resumeRecipe"),"transient message persisted");
+            }
+        } finally {
+            manager.replaceRecipes(original);
+        }
+        r.run(200);
+        t.assertTrue(r.out(Items.GLASS)==1 && r.out(Items.STONE)==1 && r.initial-r.energy()==400
+                && r.be.pausedReason()==null && !r.be.getUpdateTag().contains("resumeRecipe"),
+                "mixed restore duplicated, lost, or left a stale diagnostic");
+        mirror.load(r.be.getUpdateTag());
+        t.assertTrue(mirror.pausedReason()==null,"stale paused message on block update");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void blockedOutputRepair(GameTestHelper t) {
+        Rig r = new Rig(t,true,0);
+        r.feed(0,Items.SAND,4);
+        r.run(45);
+        var state = r.world.getBlockState(r.pos.east());
+        var output = r.hatch(r.pos.east()).itemHandler();
+        for (int i=0;i<output.getSlots();i++) output.setStackInSlot(i,new ItemStack(Items.DIRT,64));
+        r.run(120);
+        t.assertTrue(r.be.hasPaidInputWork() && r.out(Items.GLASS)==0,"expected blocked paid job");
+        int paused = r.energy();
+        r.run(60);
+        t.assertTrue(r.energy()==paused,"blocked job kept consuming energy");
+        r.world.removeBlock(r.pos.east(),false);
+        r.run(40);
+        r.be.load(r.be.saveWithoutMetadata());
+        r.run(40);
+        r.world.setBlockAndUpdate(r.pos.east(),state);
+        r.run(180);
+        t.assertTrue(r.out(Items.GLASS)==4 && r.initial-r.energy()==800 && !r.be.hasPaidInputWork(),
+                "blocked output recovery lost or repeated the final tick");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void repeatedDamage(GameTestHelper t) {
+        Rig r = new Rig(t,true,0);
+        r.feed(0,Items.COBBLESTONE,4);
+        r.feed(1,Items.SAND,4);
+        r.run(45);
+        for (BlockPos port : List.of(r.pos.west(), r.pos.east())) {
+            t.assertTrue(r.working()==2 && r.count(r.pos.west(),Items.SAND)==0
+                    && r.count(r.pos.west(),Items.COBBLESTONE)==0,"both jobs must be paid before damage");
+            var state = r.world.getBlockState(port);
+            r.world.removeBlock(port,false);
+            r.run(30);
+            int paused = r.energy();
+            for (int i=0;i<2;i++) {
+                r.be.load(r.be.saveWithoutMetadata());
+                r.run(60);
+                t.assertTrue(r.energy()==paused && r.be.hasPaidInputWork(),"lost job or charged while broken");
+            }
+            r.world.setBlockAndUpdate(port,state);
+            r.run(25);
+        }
+        r.run(200);
+        t.assertTrue(r.out(Items.STONE)==4 && r.out(Items.GLASS)==4 && r.initial-r.energy()==1600
+                && !r.be.hasPaidInputWork(),"wrong core/ordinary totals after two repairs");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void outputChangedOnLoad(GameTestHelper t) {
+        Rig r = new Rig(t,false,0);
+        var manager = r.world.getRecipeManager();
+        var original = new ArrayList<Recipe<?>>(manager.getRecipes());
+        var id = new ResourceLocation("mmcer_test","glass");
+        var glass = (MachineRecipe)manager.byKey(id).orElseThrow();
+        var flint = (MachineRecipe)manager.byKey(new ResourceLocation("mmcer_test","flint")).orElseThrow();
+        var requirements = new ArrayList<>(glass.requirements());
+        requirements.set(2,flint.requirements().get(2));
+        var changed = new ArrayList<>(original);
+        changed.removeIf(recipe -> recipe.getId().equals(id));
+        changed.add(new MachineRecipe(id,"mmcer_test:recovery","glass",100,requirements,4));
+        r.feed(0,Items.SAND,1);
+        r.run(50);
+        int paused = r.energy();
+        t.assertTrue(paused<r.initial && r.be.hasPaidInputWork(),"missing paid batch");
+        try {
+            manager.replaceRecipes(changed);
+            r.be.load(r.be.saveWithoutMetadata());
+            r.run(160);
+            t.assertTrue(r.energy()==paused && r.be.hasPaidInputWork() && r.out(Items.FLINT)==0
+                    && r.out(Items.GLASS)==0,"changed output accepted");
+            var update = r.be.getUpdateTag();
+            t.assertTrue(id.toString().equals(update.getString("resumeRecipe"))
+                    && !update.getBoolean("resumeMissing") && !update.getBoolean("resumeLegacy"),
+                    "changed output diagnostic");
+        } finally {
+            manager.replaceRecipes(original);
+        }
+        r.run(180);
+        t.assertTrue(r.out(Items.GLASS)==1 && r.out(Items.FLINT)==0 && r.initial-r.energy()==200,"wrong restored output");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void parallelPowerLoss(GameTestHelper t) {
+        Rig r = new Rig(t,true,0);
+        var battery = (com.reborn.modularmachinery.energy.LongEnergyStorage)r.hatch(r.pos.below()).energyStorage();
+        battery.setStored(800);
+        r.feed(0,Items.COBBLESTONE,8);
+        r.feed(1,Items.SAND,8);
+        r.run(110);
+        t.assertTrue(r.energy()==0 && r.working()==2 && r.be.factoryThreads().stream()
+                .filter(th -> th.isWorking()).allMatch(th -> th.parallelism()==4 && th.progress()==50),
+                "expected both four-way jobs paused halfway");
+        r.be.load(r.be.saveWithoutMetadata());
+        r.run(100);
+        t.assertTrue(r.count(r.pos.west(),Items.COBBLESTONE)==4 && r.count(r.pos.west(),Items.SAND)==4
+                && r.out(Items.STONE)==0 && r.out(Items.GLASS)==0,"powerless job changed inventory");
+        battery.setStored(2500);
+        r.run(300);
+        t.assertTrue(r.out(Items.STONE)==8 && r.out(Items.GLASS)==8 && r.energy()==100
+                && !r.be.hasPaidInputWork(),"parallel charge or output mismatch");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void removeUpgradeWhileRunning(GameTestHelper t) {
+        checkRemoval(t,Items.IRON_NUGGET,0);
+        checkRemoval(t,ForgeRegistries.ITEMS.getValue(new ResourceLocation("modular_machinery_reborn","wrench")),1);
+        t.succeed();
+    }
+
+    private static void checkRemoval(GameTestHelper t, Item upgrade, int index) {
+        Rig r = new Rig(t,true,index);
+        var bus = ((UpgradeBusBlockEntity)r.world.getBlockEntity(r.pos.north())).items();
+        r.feed(0,Items.SAND,12);
+        r.run(45);
+        bus.setStackInSlot(0,new ItemStack(upgrade));
+        r.run(80);
+        t.assertTrue(r.out(Items.GLASS)==4 && r.working()==1,"second batch missing");
+        bus.setStackInSlot(0,ItemStack.EMPTY);
+        r.run(250);
+        t.assertTrue(r.out(Items.GLASS)==12 && r.initial-r.energy()==2000,"upgrade removal changed paid rate");
     }
 
     @GameTest(template="lightning_fixture")
@@ -220,7 +510,8 @@ public final class FactoryLifecycleTest {
         t.runAtTickTime(530, () -> {
             for (Rig r : rigs) {
                 t.assertTrue(r.out(Items.GLASS)==16 && r.out(Items.STONE)==16 && !r.be.hasPaidInputWork(),
-                        "incorrect production at "+r.pos);
+                        "incorrect production at "+r.pos+" glass="+r.out(Items.GLASS)
+                                +" stone="+r.out(Items.STONE)+" energy="+r.energy()+" working="+r.working());
                 t.assertTrue(r.initial-r.energy()==6400 && r.count(r.pos.west(),Items.SAND)==0
                         && r.count(r.pos.west(),Items.COBBLESTONE)==0,"input/energy mismatch at "+r.pos);
             }

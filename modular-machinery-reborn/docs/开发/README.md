@@ -1,6 +1,6 @@
 # 开发与构建
 
-当前源码 **0.129.0／协议 14**。[版本记录](../归档/版本记录/更新记录-0.129.0.md) · [历史版本](../归档/README.md)
+当前源码 **0.129.1／协议 14**。[版本记录](../归档/版本记录/更新记录-0.129.1.md) · [历史版本](../归档/README.md)
 
 | 资料 | 用途 |
 |---|---|
@@ -17,9 +17,9 @@
 
 ## 重载与配方编辑器回归
 
-在 `modular-machinery-reborn/` 下用 Java 17 和 Gradle 8.1.1，先运行 `gradle clean build`，再单独运行 `gradle -I gametest.gradle runGameTestServer`。Windows 可用 `.\gradlew.bat` 替换 `gradle`。已准备本地依赖时可加 `-Puse_local_deps=true`。测试世界位于 `build/gametest-world/`，仅供测试使用。
+在 `modular-machinery-reborn/` 下用 Java 17 和 Gradle 8.1.1，先运行 `gradle clean build`，再单独运行 `gradle -I gametest.gradle runGameTestServer`。Windows 可用 `.\gradlew.bat` 替换 `gradle`。已准备本地依赖时可加 `-Puse_local_deps=true`。每次运行在 `build/gametest-world/` 下建立独立子目录，避免百台工厂测试读入旧仓室。需要留存的日志请在下一次 `clean` 前备份。
 
-[测试入口](../../gametest.gradle)只在此测试命令中加载 `src/gameTest`。正式构建不要传入这个初始化脚本。检查日志中的测试数量、失败数和构建结果。现有用例覆盖构造中断和监听器异常后的清理、同一管理器重试、物品报错字段及闪电档位摘要。界面、联机和真实 ME 网络需另行验证。
+[测试入口](../../gametest.gradle)只在此测试命令中加载 `src/gameTest`。正式构建不要传入这个初始化脚本。检查日志中的测试数量、失败数和构建结果。现有用例覆盖构造中断和监听器异常后的清理、同一管理器重试、物品报错字段及闪电档位摘要。工厂测试还覆盖双线程各四并行断电恢复、反复拆修、满仓末刻恢复、修改配方输出、运行中增减升级和百台工厂数量核对。自动化通过控制器保存与加载模拟读档，实际退回主菜单、手动拆仓掉落、界面和真实 ME 网络需另行验证。
 
 ## 自动回归
 

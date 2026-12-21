@@ -3,7 +3,7 @@ package com.reborn.modularmachinery.client;
 import com.google.gson.*;
 import com.reborn.modularmachinery.authoring.*;
 import com.reborn.modularmachinery.network.*;
-import com.reborn.modularmachinery.recipe.LiteralNbt;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
@@ -138,7 +138,13 @@ public final class RecipeEditorScreen extends Screen {
                 try{root=RecipeQuickEdit.overview(root,values.get("seconds"),values.get("quickEnergy"));}
                 catch(RuntimeException error){message=tr(String.valueOf(error.getMessage()).contains("64 requirements")?"tooManyRequirements":"invalidQuick").getString();return false;}
             } else if (tab==0 && fields.containsKey("id")) {
-                String id=values.remove("id").trim(); RecipeDocument.id(id);
+                String id=values.remove("id").trim();
+                try {
+                    RecipeDocument.id(id);
+                } catch (IllegalArgumentException invalid) {
+                    message=tr("invalidRecipeId").getString();
+                    return false;
+                }
                 JsonObject patched=RecipeForm.root(root,values); root=patched; recipeId=id; sourceDraft=null; sourceDraftModel=null;
             } else if (tab==1 && current()!=null && RecipeDocument.TYPES.contains(RecipeDocument.kind(current()))) {
                 JsonObject patched=RecipeForm.requirement(current(),values); requirements().set(selected,patched); sourceDraft=null; sourceDraftModel=null;
@@ -225,7 +231,7 @@ public final class RecipeEditorScreen extends Screen {
                     button(0,y(1),panel/2-2,tr("kind",tr("resource."+kind).getString(),absent.contains(kind)?"*":""),()->change(()-> {
                         minecraft.setScreen(new RecipeResourcePicker(this,RecipeDocument.TYPES,"",value->{JsonObject next=RecipeDocument.requirement(value);if(current().has("io-type"))next.add("io-type",current().get("io-type").deepCopy());requirements().set(selected,next);edited();},value->tr("resource."+value)));
                     })).setTooltip(Tooltip.create(tr("kindHelp")));
-                    button(panel/2+2,y(1),panel/2-2,tr("io",tr("direction."+text(req,"io-type")).getString()),()->change(()->current().addProperty("io-type",text(current(),"io-type").equals("input")?"output":"input")));
+                    button(panel/2+2,y(1),panel/2-2,tr("io",tr("direction."+text(req,"io-type").toLowerCase(java.util.Locale.ROOT)).getString()),()->change(()->current().addProperty("io-type",text(current(),"io-type").equalsIgnoreCase("input")?"output":"input")));
                     String key=RecipeDocument.resourceKey(kind);
                     if(!key.isEmpty())field(key,text(req,key),2); else if(kind.equals("compressed_air"))field("pressure",text(req,"pressure"),2);
                     String amountKey=RecipeDocument.amountKey(kind), value=text(req,amountKey);
@@ -264,7 +270,12 @@ public final class RecipeEditorScreen extends Screen {
         }
         if(tab==3) {
             String body=previewSource?state.get("preview").getAsString():tr("baseHelp").getString()+"\n";
-            if(!previewSource)for(JsonElement line:state.getAsJsonArray("summary"))body+=line.getAsString()+"\n";
+            if (!previewSource) {
+                boolean localized = state.has("localizedSummary");
+                for (JsonElement line : state.getAsJsonArray(localized ? "localizedSummary" : "summary")) {
+                    body += (localized ? Component.Serializer.fromJson(line).getString() : line.getAsString()) + "\n";
+                }
+            }
             lines=font.split(Component.literal(body),panel-12);
             button(0,height-49,panel/2-2,tr(previewSource?"summary":"source"),()->{previewSource=!previewSource;scroll=0;rebuild();});
             button(panel/2+2,height-49,panel/2-2,tr("copy"),()->minecraft.keyboardHandler.setClipboard(state.get("preview").getAsString()));
@@ -389,7 +400,7 @@ public final class RecipeEditorScreen extends Screen {
     private void edited(){
         if(programmatic)return;
         localEdits++;
-        if(!checkedSource.isEmpty())message=tr("needsValidation").getString();
+        message=tr("needsValidation").getString();
         dirty();
     }
     private void field(String key,String value,int row) { EditBox box=addRenderableWidget(new EditBox(font,left+label,y(row)+1,panel-label,18,tr(key)));box.setMaxLength(key.equals("id")?256:1024);box.setValue(value);box.setResponder(v->edited());box.active=waiting==0;fields.put(key,box);box.setTooltip(Tooltip.create(tr(key+"Help"))); }
@@ -398,7 +409,7 @@ public final class RecipeEditorScreen extends Screen {
     private void search(String kind) {
         String key=RecipeDocument.resourceKey(kind); EditBox field=fields.get(key); if(field==null)return;
         String query=field.getValue(); List<String> ids=new ArrayList<>();
-        if(kind.equals("item")){ForgeRegistries.ITEMS.getKeys().forEach(id->ids.add(id.toString()));net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagNames().forEach(tag->ids.add("#"+tag.location()));}
+        if(kind.equals("item")){ForgeRegistries.ITEMS.getKeys().forEach(id->ids.add(id.toString()));if(!"output".equalsIgnoreCase(text(current(),"io-type")))net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagNames().forEach(tag->ids.add("#"+tag.location()));}
         else if(kind.equals("fluid"))ForgeRegistries.FLUIDS.getKeys().forEach(id->ids.add(id.toString()));
         else if(kind.equals("aura"))ids.addAll(List.of("naturesaura:overworld","naturesaura:nether","naturesaura:end"));
         else if(kind.equals("lightning"))ids.addAll(List.of("high_voltage","extreme_high_voltage"));
@@ -417,11 +428,9 @@ public final class RecipeEditorScreen extends Screen {
                 ||kind.equals("fluid")&&(!(value instanceof FluidStack fluid)||fluid.isEmpty()))return;
         if(!ghostSlots(kind).contains(slot)||!collect())return;
         try{
-            String id=value instanceof ItemStack item?ForgeRegistries.ITEMS.getKey(item.getItem()).toString()
-                    :value instanceof FluidStack fluid?ForgeRegistries.FLUIDS.getKey(fluid.getFluid()).toString():String.valueOf(value);
             JsonObject original=slot.index()<0?null:requirements().get(slot.index()).getAsJsonObject();
-            JsonObject next=RecipeQuickEdit.resource(original,kind,id);next.addProperty("io-type",slot.input()?"input":"output");
-            if(value instanceof ItemStack item){next.remove("nbt");next.remove("nbt-display");if(item.hasTag())next.add("nbt",LiteralNbt.encode(item.getTag()));}
+            JsonObject next=RecipeQuickEdit.ghostResource(original,kind,value);
+            next.addProperty("io-type",slot.input()?"input":"output");
             if(slot.index()<0){RecipeQuickEdit.checkSpace(requirements());requirements().add(next);}else requirements().set(slot.index(),next);
             edited();rebuild();
         }catch(RuntimeException error){message=String.valueOf(error.getMessage());}
@@ -443,9 +452,8 @@ public final class RecipeEditorScreen extends Screen {
     }
     public void dropItem(ItemStack stack) {
         if(!accepts("item")||stack.isEmpty()||!collect())return;
-        JsonObject req=current(); req.addProperty("item",ForgeRegistries.ITEMS.getKey(stack.getItem()).toString());
-        req.remove("nbt");req.remove("nbt-display"); if(stack.hasTag())req.add("nbt",LiteralNbt.encode(stack.getTag()));
-        if(!fields.isEmpty()) { EditBox item=fields.get("item"); if(item!=null)item.setValue(text(req,"item")); }
+        requirements().set(selected,RecipeQuickEdit.ghostResource(current(),"item",stack));
+        edited();
         rebuild();
     }
     public void dropFluid(FluidStack stack) { if(accepts("fluid")&&!stack.isEmpty()) {fields.get("fluid").setValue(ForgeRegistries.FLUIDS.getKey(stack.getFluid()).toString());} }

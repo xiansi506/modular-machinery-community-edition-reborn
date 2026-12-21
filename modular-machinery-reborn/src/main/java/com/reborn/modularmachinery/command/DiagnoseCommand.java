@@ -1,6 +1,7 @@
 package com.reborn.modularmachinery.command;
 
 import com.reborn.modularmachinery.block.MachineControllerBlockEntity;
+import com.reborn.modularmachinery.compat.mekanism.MekanismModule;
 import com.reborn.modularmachinery.machine.HatchCollection;
 import com.reborn.modularmachinery.machine.MachineDefinition;
 import com.reborn.modularmachinery.machine.MachinePattern;
@@ -68,7 +69,9 @@ public final class DiagnoseCommand {
         source.sendSuccess(() -> Component.translatable(d + "header", pos.toShortString()), false);
         source.sendSuccess(() -> Component.translatable(d + "formed_status", controller.isFormed(),
                 controller.status().name(), controller.status().translationKey()), false);
+        Component pause = controller.pausedReason();
         if (!controller.isFormed()) {
+            if (pause != null) source.sendSuccess(() -> pause, false);
             source.sendSuccess(() -> Component.translatable(d + "not_formed_note"), false);
             return 1;
         }
@@ -135,7 +138,7 @@ public final class DiagnoseCommand {
                     entry.getKey().toShortString(), at.toShortString(), entry.getValue(), block,
                     isHatch ? Component.translatable(d + "hatch_marker") : Component.empty()), false);
         }
-        if (tags.isEmpty()) {
+        if (tags.isEmpty() && (pattern.hasTags() || machine.hasDynamicPatterns())) {
             source.sendSuccess(() -> Component.translatable(d + "no_tagged_positions"), false);
         }
 
@@ -249,8 +252,12 @@ public final class DiagnoseCommand {
         source.sendSuccess(() -> Component.translatable(d + "section_compat"), false);
         source.sendSuccess(() -> Component.translatable(d + "mapper_count",
                 com.reborn.modularmachinery.compat.ModCompat.portMapperCount()), false);
-        source.sendSuccess(() -> Component.translatable(d + "gas_ready",
-                com.reborn.modularmachinery.compat.mekanism.MekanismModule.gasPortReady()), false);
+        boolean hasMekanism = MekanismModule.installed();
+        if (hasMekanism) {
+            source.sendSuccess(() -> Component.translatable(d + "gas_ready", MekanismModule.gasPortReady()), false);
+        } else {
+            source.sendSuccess(() -> Component.translatable(d + "gas_skipped"), false);
+        }
 
         // ---- 流体能力与 Jade ---------------------------------------------------------------
         // Jade 显示流体走的是「向方块实体要 ForgeCapabilities.FLUID_HANDLER，然后逐罐读
@@ -265,14 +272,18 @@ public final class DiagnoseCommand {
                 + com.reborn.modularmachinery.block.MachineHatchBlockEntity.gateCounters()), false);
         // Jade 那个替换器的可观测性：它已失败过两次，而两次在游戏里表现一样（提示毫无变化）——
         // 「回调没被调用」与「调用了但没定位到」要的修法完全不同。
-        source.sendSuccess(() -> Component.translatable(d + "jade_replacer",
-                com.reborn.modularmachinery.integration.jade.FluidStorageSuppressor.counters()), false);
-        source.sendSuccess(() -> Component.translatable(d + "jade_own_bar",
-                com.reborn.modularmachinery.integration.jade.HatchFluidStorageProvider.diagnostics()),
-                false);
+        // Tooltip callbacks are client classes. The Forge fluid capability checks below work without Jade.
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()
+                && net.minecraftforge.fml.ModList.get().isLoaded("jade")) {
+            source.sendSuccess(() -> Component.translatable(d + "jade_replacer",
+                    com.reborn.modularmachinery.integration.jade.FluidStorageSuppressor.counters()), false);
+            source.sendSuccess(() -> Component.translatable(d + "jade_own_bar",
+                    com.reborn.modularmachinery.integration.jade.HatchFluidStorageProvider.diagnostics()), false);
+        }
         // 气体读盘：所有者报过「上一会话的 brine 在新会话里是空的」。那一行让它可判定。
-        source.sendSuccess(() -> Component.translatable(d + "gas_restore",
-                com.reborn.modularmachinery.compat.mekanism.MekanismModule.gasRestoreCounters()), false);
+        if (hasMekanism) {
+            source.sendSuccess(() -> Component.translatable(d + "gas_restore", MekanismModule.gasRestoreCounters()), false);
+        }
         // **完整模拟 Jade 的服务端流程**：Jade 的 CommonProxy#wrapFluidStorage 做的是
         //   目标 instanceof CapabilityProvider（方块实体都是）
         //   → provider.getCapability(ForgeCapabilities.FLUID_HANDLER)   ← 注意是**无方向**的那次调用
@@ -380,8 +391,10 @@ public final class DiagnoseCommand {
                 }
             }
         }
-        source.sendSuccess(() -> Component.translatable(d + "gas_ports_collected",
-                hatches.gasInputs().size(), hatches.gasOutputs().size()), false);
+        if (hasMekanism) {
+            source.sendSuccess(() -> Component.translatable(d + "gas_ports_collected",
+                    hatches.gasInputs().size(), hatches.gasOutputs().size()), false);
+        }
         source.sendSuccess(() -> Component.translatable(d + "queried_caps_title"), false);
         var queried = com.reborn.modularmachinery.compat.ModCompat.queriedCapabilitiesNamed();
         if (queried.isEmpty()) {
@@ -391,41 +404,7 @@ public final class DiagnoseCommand {
                 source.sendSuccess(() -> Component.literal("    " + capability), false);
             }
         }
-        source.sendSuccess(() -> Component.translatable(d + "gas_half_title"), false);
-        int gasTanks = 0;
-        for (int dx = -16; dx <= 16; dx++) {
-            for (int dy = -16; dy <= 16; dy++) {
-                for (int dz = -16; dz <= 16; dz++) {
-                    BlockPos at = pos.offset(dx, dy, dz);
-                    if (!(level.getBlockEntity(at)
-                            instanceof com.reborn.modularmachinery.block.MachineHatchBlockEntity hatch)) {
-                        continue;
-                    }
-                    String gasContents = com.reborn.modularmachinery.compat.mekanism.MekanismModule
-                            .describeGasPort(hatch);
-                    if (gasContents == null) {
-                        continue;
-                    }
-                    gasTanks++;
-                    source.sendSuccess(() -> Component.translatable(d + "gas_half_entry",
-                            at.toShortString(), hatch.kind(), gasContents), false);
-                    // 插入尝试单独一行：这是「管道到底灌过没有」的唯一直接证据，
-                    // 藏在一行长文本的末尾会被读漏。
-                    final String tally = com.reborn.modularmachinery.compat.mekanism.MekanismModule
-                            .describeGasInserts(hatch);
-                    if (tally != null) {
-                        source.sendSuccess(() -> Component.translatable(d + "insert_tally", tally),
-                                false);
-                    }
-                }
-            }
-        }
-        final int gasTankTotal = gasTanks;
-        if (gasTanks == 0) {
-            source.sendSuccess(() -> Component.translatable(d + "gas_none"), false);
-        } else {
-            source.sendSuccess(() -> Component.translatable(d + "gas_total", gasTankTotal), false);
-        }
+        if (hasMekanism) reportGasTanks(source, level, pos, d);
 
         // ---- 这台机器的配方，逐条说清能不能开工 ------------------------------------------------
         source.sendSuccess(() -> Component.translatable(d + "section_recipes"), false);
@@ -477,7 +456,7 @@ public final class DiagnoseCommand {
                             : Component.translatable(d + "recipe_fail_detail", startFinal, tickFinal,
                                     failureFinal == null
                                             ? Component.translatable(d + "recipe_no_reason")
-                                            : Component.literal(failureFinal))),
+                                            : Component.translatableWithFallback(failureFinal, failureFinal))),
                     false);
             // 每条需求单独说：它绑了哪个标签、在那个标签下能不能满足。这是定位「料放错段」最快的一条。
             for (MachineRequirement requirement : recipe.requirements()) {
@@ -496,6 +475,7 @@ public final class DiagnoseCommand {
             final int r = runnable;
             source.sendSuccess(() -> Component.translatable(d + "recipe_summary", t, r), false);
         }
+        if (pause != null) source.sendSuccess(() -> pause, false);
         return 1;
     }
 
@@ -583,5 +563,43 @@ public final class DiagnoseCommand {
         if (x != 0) return x;
         int y = Integer.compare(a.getY(), b.getY());
         return y != 0 ? y : Integer.compare(a.getZ(), b.getZ());
+    }
+
+    private static void reportGasTanks(CommandSourceStack source, Level level, BlockPos pos, String d) {
+        source.sendSuccess(() -> Component.translatable(d + "gas_half_title"), false);
+        int gasTanks = 0;
+        for (int dx = -16; dx <= 16; dx++) {
+            for (int dy = -16; dy <= 16; dy++) {
+                for (int dz = -16; dz <= 16; dz++) {
+                    BlockPos at = pos.offset(dx, dy, dz);
+                    if (!(level.getBlockEntity(at)
+                            instanceof com.reborn.modularmachinery.block.MachineHatchBlockEntity hatch)) {
+                        continue;
+                    }
+                    String gasContents = MekanismModule
+                            .describeGasPort(hatch);
+                    if (gasContents == null) {
+                        continue;
+                    }
+                    gasTanks++;
+                    source.sendSuccess(() -> Component.translatable(d + "gas_half_entry",
+                            at.toShortString(), hatch.kind(), gasContents), false);
+                    // 插入尝试单独一行：这是「管道到底灌过没有」的唯一直接证据，
+                    // 藏在一行长文本的末尾会被读漏。
+                    final String tally = MekanismModule
+                            .describeGasInserts(hatch);
+                    if (tally != null) {
+                        source.sendSuccess(() -> Component.translatable(d + "insert_tally", tally),
+                                false);
+                    }
+                }
+            }
+        }
+        final int gasTankTotal = gasTanks;
+        if (gasTanks == 0) {
+            source.sendSuccess(() -> Component.translatable(d + "gas_none"), false);
+        } else {
+            source.sendSuccess(() -> Component.translatable(d + "gas_total", gasTankTotal), false);
+        }
     }
 }
