@@ -2,7 +2,7 @@
 
 [示例目录](../examples/README.md) · [整合包作者示例](../examples/pack-author/README.md) · [配方指南](../docs/KJS-配方指南.md)
 
-本包包含四台机器、十二条配方和升级示例。第一次使用 MMCER，建议先试[三个方块的免供电机器](../examples/docs-quickstart/README.md)。
+本包包含四台机器、十二条配方和升级示例。第一次使用 MMCER，建议先试[从零制作圆石加工机](../docs/使用说明.md)。
 
 ## 安装
 

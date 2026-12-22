@@ -1,16 +1,20 @@
 name: MMCER regression
 on:
   push:
-    paths: ['modular-machinery-reborn/**', '.github/workflows/mmcer.yml']
+    paths: ['modular-machinery-reborn/**', '.github/workflows/mmcer.yml', 'README.md', '.gitattributes']
   pull_request:
-    paths: ['modular-machinery-reborn/**', '.github/workflows/mmcer.yml']
+    paths: ['modular-machinery-reborn/**', '.github/workflows/mmcer.yml', 'README.md', '.gitattributes']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   forge:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: modular-machinery-reborn
@@ -23,29 +27,31 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          gradle-version: '8.1.1'
+      - name: Check Unix wrapper
+        if: runner.os != 'Windows'
+        run: ./gradlew --version
+      - name: Check Windows wrapper and compile
+        if: runner.os == 'Windows'
+        run: .\gradlew.bat --no-daemon --stacktrace clean compileJava
+      - name: Compile on macOS
+        if: runner.os == 'macOS'
+        run: ./gradlew --no-daemon --stacktrace clean compileJava
       - name: Validate quickstart recipe
+        if: runner.os == 'Linux'
         run: >-
           python3 skills/mmr-recipe-author/scripts/validate_recipe.py
           examples/docs-quickstart/no-fe/data/tutorial/recipes/stone.json
           --machine examples/docs-quickstart/no-fe/data/tutorial/machinery/stone_processor.json
       - name: Build production mod
-        run: gradle --no-daemon --stacktrace clean build reobfJar
-      - name: Check production JAR isolation
-        run: |
-          python3 - <<'PY'
-          from zipfile import ZipFile
-          with ZipFile("build/reobfJar/output.jar") as jar:
-              names = jar.namelist()
-              assert "META-INF/mods.toml" in names
-              leaks = [n for n in names if "ReviewReloadTest" in n or n.endswith("/lightning_fixture.nbt")]
-              if leaks:
-                  raise SystemExit(f"Test fixtures in production JAR: {leaks}")
-          PY
+        if: runner.os == 'Linux'
+        run: ./gradlew --no-daemon --stacktrace clean build reobfJar
+      - name: Check production JAR
+        if: runner.os == 'Linux'
+        run: python3 ci/verify.py jar build/reobfJar/output.jar
       - name: Run Forge GameTests
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           set -eo pipefail
-          gradle --no-daemon --stacktrace -I gametest.gradle runGameTestServer 2>&1 | tee "$RUNNER_TEMP/gametest.log"
-          grep -E 'All ([2-9]|[1-9][0-9]+) required tests passed' "$RUNNER_TEMP/gametest.log"
+          ./gradlew --no-daemon --stacktrace -I gametest.gradle runGameTestServer 2>&1 | tee "$RUNNER_TEMP/gametest.log"
+          python3 ci/verify.py tests "$RUNNER_TEMP/gametest.log"

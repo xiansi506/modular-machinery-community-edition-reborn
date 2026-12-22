@@ -1,3 +1,4 @@
+# Historical 0.128.1 template only. Active workflow: ../../.github/workflows/mmcer.yml
 name: MMCER regression
 on:
   push:
