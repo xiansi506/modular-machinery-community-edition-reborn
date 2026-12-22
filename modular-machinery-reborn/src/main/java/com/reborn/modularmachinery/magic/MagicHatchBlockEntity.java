@@ -61,7 +61,12 @@ public class MagicHatchBlockEntity extends BlockEntity implements MenuProvider {
     public int manaCapacity() { return manaCapacity; }
     public int stored() { return stored; }
     public void stored(int amount) {
-        int next = Math.max(0, Math.min(family == MagicFamily.MANA ? manaCapacity : Integer.MAX_VALUE, amount));
+        restoreStored((int) StoredBalance.transfer(stored, amount,
+                family == MagicFamily.MANA ? manaCapacity : Integer.MAX_VALUE));
+    }
+    /** Restore an exact pre-transaction snapshot, even after draining below a reduced capacity. */
+    public void restoreStored(int amount) {
+        int next = Math.max(0, amount);
         if (next != stored) { stored = next; changed(); }
     }
     public void changed() { setChanged(); displayDirty = true; }
@@ -120,7 +125,7 @@ public class MagicHatchBlockEntity extends BlockEntity implements MenuProvider {
     @Override public void setRemoved() { backend.unload(); super.setRemoved(); }
     @Override public void onChunkUnloaded() { backend.unload(); super.onChunkUnloaded(); }
     @Override protected void saveAdditional(CompoundTag tag) { super.saveAdditional(tag); tag.putInt("stored", stored); tag.put("orb", orbs.serializeNBT()); backend.save(tag); if (machineColor != null) tag.putInt("machineColor",machineColor); }
-    @Override public void load(CompoundTag tag) { super.load(tag); orbs.deserializeNBT(tag.getCompound("orb")); stored = Math.max(0, tag.getInt("stored")); if (family == MagicFamily.MANA) stored = Math.min(stored, manaCapacity); machineColor = tag.contains("machineColor") ? tag.getInt("machineColor") : null; backend.read(tag); }
+    @Override public void load(CompoundTag tag) { super.load(tag); orbs.deserializeNBT(tag.getCompound("orb")); stored = (int) StoredBalance.saved(tag.getInt("stored")); machineColor = tag.contains("machineColor") ? tag.getInt("machineColor") : null; backend.read(tag); }
     @Override public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
         for (int i = 0; i < 6; i++) tag.putDouble("value" + i, value(i));

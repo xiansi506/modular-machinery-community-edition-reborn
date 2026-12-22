@@ -1,6 +1,6 @@
 # Visual recipe editor
 
-For **MMCER 0.129.1 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Update both peers. In-game input, drag and drop, layout, and multiplayer acceptance are pending.
+For **MMCER 1.0.0 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Update both peers. In-game input, drag and drop, layout, and multiplayer acceptance are pending.
 
 ## Simple mode
 
@@ -46,4 +46,4 @@ Exports are written on the **server** to `config/modular_machinery_reborn/export
 
 Install only one equivalent definition. Let ongoing crafts finish. Run `/reload` followed by `/mm-syntax`. Test a real craft, then check per-tick costs and parallel runs. No recipe is automatically activated by the editor.
 
-See the [Chinese guide](../可视化配方编辑器.md) and [0.121.0 record](../归档/版本记录/更新记录-0.121.0.md) for validation boundaries.
+With default JEI settings, hold the item briefly before dragging. If the slot only highlights, check the drag delay. For a smoke test, install one recipe for 1 sand to 1 glass in 40 ticks with no power cost. Lock it, reopen the world and verify one output. [Chinese guide](../可视化配方编辑器.md)

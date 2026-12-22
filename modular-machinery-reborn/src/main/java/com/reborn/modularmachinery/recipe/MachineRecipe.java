@@ -613,7 +613,20 @@ public final class MachineRecipe implements Recipe<Container> {
             if (requirement.checksAtStart() && !(requirement instanceof CatalystRequirement)
                     && !requirement.reserve(requirement.visiblePorts(ports), modifiers)) return false;
         }
-        return true;
+        return blockedStartOutput(ports, modifiers) == null;
+    }
+
+    // Only called on disposable transaction views. All guaranteed outputs compete for
+    // the same space, but no output is committed or held across ticks.
+    @javax.annotation.Nullable
+    private MachineRequirement blockedStartOutput(HatchCollection snapshot, RecipeModifiers modifiers) {
+        for (MachineRequirement requirement : requirements) {
+            if (!requirement.isFinishPhase() || requirement.option("ignore-output-check")) continue;
+            boolean guaranteed = requirement instanceof ItemRequirement item && item.modifiedChance(modifiers) >= 1F
+                    || requirement instanceof FluidRequirement fluid && fluid.modifiedChance(modifiers) >= 1F;
+            if (guaranteed && !requirement.reserve(requirement.visiblePorts(snapshot), modifiers)) return requirement;
+        }
+        return null;
     }
 
     /** Admission may not assume that paying one fractional copy is a prerequisite for paying N.
@@ -953,7 +966,12 @@ public final class MachineRecipe implements Recipe<Container> {
                 return message;
             }
         }
-        return null;
+        try {
+            MachineRequirement blocked = blockedStartOutput(snapshot, modifiers);
+            return blocked == null ? null : blocked.startFailure(blocked.visiblePorts(snapshot));
+        } catch (ArithmeticException tooLarge) {
+            return FAILURE_QUANTITY_RANGE;
+        }
     }
 
     /** Read-only diagnostic for this execution tick, including due delayed requirements. */
@@ -1106,7 +1124,11 @@ public final class MachineRecipe implements Recipe<Container> {
                 return false;
             }
         }
-        return true;
+        try {
+            return phase != 0 || blockedStartOutput(snapshot, modifiers) == null;
+        } catch (ArithmeticException tooLarge) {
+            return false;
+        }
     }
 
     private boolean settlePhase(HatchCollection ports, RandomSource random, RecipeModifiers modifiers, int phase) {

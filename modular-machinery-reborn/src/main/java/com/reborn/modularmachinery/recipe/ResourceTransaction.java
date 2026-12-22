@@ -265,7 +265,7 @@ public final class ResourceTransaction {
                     && (!(source instanceof SnapshotParticipant participant) || participant.transactionUnchanged(state)), () -> {
                 if (!supported) return;
                 if (source instanceof SnapshotParticipant participant) participant.transactionRestore(state);
-                else if (source instanceof LongEnergyStorage wide) wide.setStored(before);
+                else if (source instanceof LongEnergyStorage wide) wide.restoreStored(before);
                 else if (source instanceof EnergyStorage mutable) mutable.deserializeNBT(IntTag.valueOf((int) before));
                 else if (source instanceof Energy view) view.stored = before;
             });

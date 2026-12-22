@@ -1,5 +1,7 @@
 # power_transformer 结构图
 
+**MMCER 1.0.0 · Minecraft 1.20.1 · Forge · Java 17**
+
 先安装[综合示例包](../../example-datapack/README.md)。打开[变压器定义](../../example-datapack/data/modular_machinery_reborn/machinery/power_transformer.json)和[转换配方](../../example-datapack/data/modular_machinery_reborn/recipes/power_transformer_energy_transform.json)对照本图。文件名是 `power_transformer.json`，机器 ID 是 `modular_machinery_reborn:transformer`。
 
 用 `/mm-get_blueprint modular_machinery_reborn:transformer` 查看蓝图。按[材料清单](#材料清单)备料，自底向上搭建。

@@ -58,7 +58,7 @@ public final class BotaniaBackend implements MagicBackend {
                 int amount = (int) args[0];
                 // ManaPool callers (including generating flowers) use signed transfers directly.
                 if (valid && !hatch.isRemoved() && hatch.getLevel() != null && !hatch.getLevel().isClientSide)
-                    hatch.stored((int) Math.max(0, Math.min(hatch.manaCapacity(), (long) hatch.stored() + amount)));
+                    hatch.stored((int) Math.max(0, Math.min(Integer.MAX_VALUE, (long) hatch.stored() + amount)));
                 yield null;
             }
             default -> objectCall(proxy, method, args);
@@ -101,10 +101,10 @@ public final class BotaniaBackend implements MagicBackend {
             public boolean valid() { return valid && !hatch.isRemoved() && hatch.getLevel() != null && !hatch.getLevel().isClientSide; }
             public double move(double delta, boolean simulate) {
                 if (!valid() || !Double.isFinite(delta)) return 0;
-                double n = delta >= 0 ? Math.min(Math.floor(delta), maximum()-amount()) : -Math.min(Math.floor(-delta),amount());
+                double n = delta >= 0 ? Math.min(Math.floor(delta), Math.max(0, maximum()-amount())) : -Math.min(Math.floor(-delta),amount());
                 if (!simulate) hatch.stored((int)(amount()+n)); return n;
             }
-            public void restore(Object snapshot) { hatch.stored(((Double)snapshot).intValue()); }
+            public void restore(Object snapshot) { hatch.restoreStored(((Double)snapshot).intValue()); }
         };
     }
 }

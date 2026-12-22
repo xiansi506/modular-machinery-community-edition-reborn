@@ -1,6 +1,6 @@
 # MMCER introduction
 
-**Modular Machinery: Community Edition Reborn · 0.129.1 · Minecraft 1.20.1 / Forge / Java 17 · protocol 14**
+**Modular Machinery: Community Edition Reborn · 1.0.0 · Minecraft 1.20.1 / Forge / Java 17 · protocol 14**
 
 Turn your own structures into processing machines. Define machines and recipes with JSON or KubeJS, then add resource ports, parallel processing, factory threads and upgrades. The mod does not bundle machine definitions or processing recipes; optional examples are provided separately.
 
@@ -91,6 +91,6 @@ After forming the machine, click **R** below the blueprint slot. Search by recip
 
 Creator tools require creative mode and permission level 2. They export server files; install them manually and reload. New registered controllers require a restart. Update both client and server, back up worlds and finish in-flight crafts before upgrading.
 
-The production build and offline regressions passed. Forge GameTests cover the sensor's weather checks and the lightning hatches' transfers through real ME storage. In-client rendering, live JEI interaction and multiplayer still need testing. See the usage notes for migration from older CraftTweaker and ZenScript scripts. [Usage notes and limitations](../已知限制.md)
+Single-player checks on 0.129.x covered JEI drag and drop, recipe installation, structure previews and restart recovery. Test the upgrade on a copy of your world. See [recovery steps](Quickstart.md#if-the-machine-stays-idle) and [limitations in Chinese](../已知限制.md).
 
 [Structure tool](Construct-tool.md) · [Recipe Editor](Visual-recipe-editor.md) · [Energy](Energy-and-special-rendering.md) · [Documentation](README.md) · [中文](../简介.md).

@@ -2,13 +2,11 @@
 
 [教程目录](README.md) · [搭第一台机器](使用说明.md) · [文件放哪里](安装与重载.md#文件应该放哪里) · [可视化配方编辑器](可视化配方编辑器.md)
 
-适用 **MMCER 0.129.1 / Minecraft 1.20.1 / Forge / KubeJS 6（可选）**。
+适用 **MMCER 1.0.0 / Minecraft 1.20.1 / Forge / KubeJS 6（可选）**。
 
-上一篇我们把机器搭了起来，这一篇正式来给它写“工艺单”——配方。如果说机器 JSON 决定的是“长什么样”，那配方就决定了它“吃什么、耗多少电、跑多久、最后吐出什么”。
+本课沿用[圆石加工机](使用说明.md#第一课-创建机械)。同一台机器能有多条配方，只要它们的 `machine` 填同一个机器 ID，每条配方再各用一个独立的配方 ID。
 
-下面这页内容以[供电版圆石加工机](../examples/docs-quickstart/README.md)为例；如果你手头还在用免供电版，先不用拆机器，把例子里的 `energy` 需求那一行跳过就行。想要加上电时，再照着[供电版搭建说明](使用说明.md#二最小练习圆石加工机)在控制器正下方补一个能源输入仓。
-
----
+已经做出了石头？直接[添加沙子烧玻璃的配方](#用第二条配方验证自己改对了)。需要计算耗电时再看[给机器接电](使用说明.md#选学-给机器接电)。
 
 ## 按问题查字段
 
@@ -28,10 +26,11 @@
 
 ## 一、选一种配方入口
 
-写配方有三条路，**效果完全等价，挑你最顺手的一种用就行**：
+沿用第一课时只看配置目录这一行。其他写法供已有数据包或脚本的整合包选用。
 
 | 写法 | 文件放哪里 | 适合谁 |
 |---|---|---|
+| **配置目录 JSON** | `config/modular_machinery_reborn/recipes/stone.json` | 第一课的实例，所有世界生效 |
 | **JSON 数据包** | `data/<namespace>/recipes/<path>.json` | 不想装 KubeJS、结构清晰的整合包/数据包（必须写根 `type`） |
 | **KubeJS raw 写法** | `kubejs/server_scripts/*.js` 的 `ServerEvents.recipes` | 习惯 JS 里直接传对象、需要用循环批量写配方 |
 | **KubeJS typed 写法** | 同上 | 喜欢 `.itemInput(...).energyInput(...)` 链式调用的魔改作者 |
@@ -40,7 +39,7 @@
 
 ### 完整 JSON
 
-保存为 `data/tutorial/recipes/stone.json`，它的实际配方 ID 就是 `tutorial:stone`：
+第一课的文件是 `config/modular_machinery_reborn/recipes/stone.json`，配方 ID 为 `modular_machinery_reborn:stone`。如果你的整合包用世界数据包，则放在 `data/tutorial/recipes/stone.json`，ID 为 `tutorial:stone`。同一条配方只写一次。
 
 ```json
 {
@@ -51,7 +50,6 @@
   "max-parallelism": 64,
   "requirements": [
     { "type": "item", "io-type": "input", "item": "minecraft:cobblestone", "amount": 1 },
-    { "type": "energy", "io-type": "input", "energyPerTick": 20 },
     { "type": "item", "io-type": "output", "item": "minecraft:stone", "amount": 1 }
   ]
 }
@@ -59,7 +57,7 @@
 
 ### KubeJS raw 写法
 
-把下面这段放进 `kubejs/server_scripts/stone.js`。如果你之前已经用数据包建好了机器，只要把原来的配方文件移走，机器文件可以照样留着：
+把下面这段放进 `kubejs/server_scripts/stone.js`。如果你之前已经用配置文件或数据包建好了机器，只要把原来的配方文件移走，机器文件可以照样留着：
 
 ```js
 ServerEvents.recipes(event => {
@@ -71,7 +69,6 @@ ServerEvents.recipes(event => {
     'max-parallelism': 64,
     requirements: [
       { type: 'item', 'io-type': 'input', item: 'minecraft:cobblestone', amount: 1 },
-      { type: 'energy', 'io-type': 'input', energyPerTick: 20 },
       { type: 'item', 'io-type': 'output', item: 'minecraft:stone', amount: 1 }
     ]
   }).id('tutorial:stone')
@@ -80,7 +77,7 @@ ServerEvents.recipes(event => {
 
 ### KubeJS typed 写法
 
-链式调用写起来最清爽，也方便你在 JS 里套 `for` 循环批量生配方。注意单独用下面这段时，游戏里得先有 `tutorial:stone_processor` 这台机器；想看“机器+配方”写在一起的完整文件，直接抄[完整入门脚本](../examples/docs-quickstart/kubejs/mm_quickstart.js)：
+链式调用写起来最清爽，也方便你在 JS 里套 `for` 循环批量生配方。注意单独用下面这段时，游戏里得先有 `tutorial:stone_processor` 这台机器；想看“机器+配方”写在一起的完整文件，直接抄[含能源输入仓和耗电配方的脚本](../examples/docs-quickstart/kubejs/mm_quickstart.js)：
 
 ```js
 ServerEvents.recipes(event => {
@@ -89,7 +86,6 @@ ServerEvents.recipes(event => {
     .time(100)
     .parallelism(64)
     .itemInput('minecraft:cobblestone', 1)
-    .energyInput(20)
     .itemOutput('minecraft:stone', 1)
     .id('tutorial:stone')
 })
@@ -99,19 +95,26 @@ ServerEvents.recipes(event => {
 
 ### 用第二条配方验证自己改对了
 
-别光把圆石配方抄一遍就结束了，亲手加第二条配方（**1 沙子 → 1 玻璃**）最能检验自己是不是真的掌握了！保留现有的圆石配方，数据包用户把 `stone.json` 复制成同目录下的 `sand.json`，KubeJS 用户则在同一个 `ServerEvents.recipes` 里再加一条链，改动下面这几处：
+在 `config/modular_machinery_reborn/recipes/` 下新建 `sand.json`，保留原来的 `stone.json`。将下面的内容写进新文件。
 
-| 要改哪里 | JSON 版怎么改 | KubeJS typed 版怎么改 |
-|---|---|---|
-| 新配方 ID | 改文件名为 `sand.json`（ID 变成 `tutorial:sand`） | `.id('tutorial:sand')` |
-| 配方名 | `"registryName": "sand"` | `.registryName('sand')` |
-| 输入 | `item` 改为 `"minecraft:sand"` | `.itemInput('minecraft:sand', 1)` |
-| 输出 | `item` 改为 `"minecraft:glass"` | `.itemOutput('minecraft:glass', 1)` |
-| 时长 | `"recipeTime": 40` | `.time(40)` |
+```json
+{
+  "type": "modular_machinery_reborn:machine",
+  "machine": "tutorial:stone_processor",
+  "registryName": "sand",
+  "recipeTime": 40,
+  "requirements": [
+    { "type": "item", "io-type": "input", "item": "minecraft:sand", "amount": 1 },
+    { "type": "item", "io-type": "output", "item": "minecraft:glass", "amount": 1 }
+  ]
+}
+```
 
-`machine` 依然指着 `tutorial:stone_processor`（免供电版不写能源，供电版保持 20 FE/t）。保存后敲 `/reload`，确保控制器没锁死在旧配方上（切回[自动选择配方](使用说明.md#选定下一批要加工的配方)），往输入仓放 1 个沙子：2 秒（40 tick）后你就能拿到 1 块玻璃（供电版耗电 800 FE），同时再放圆石照样能出石头。要是发现圆石没反应或者只认玻璃，八成是两条配方用了同一个 ID 互相覆盖了！
+执行 `/reload`，将控制器切回[自动选择配方](使用说明.md#选定下一批要加工的配方)。先放 1 个沙子，约 2 秒后取出 1 个玻璃。再放 1 个圆石，确认仍能得到石头。
 
----
+如果只能做其中一种，检查两个文件是否都在，两个 `machine` 是否相同，以及控制器是否锁定了某条配方。配置目录下应有 `modular_machinery_reborn:stone` 和 `modular_machinery_reborn:sand` 两条配方。
+
+用 KubeJS 时，在同一个 `ServerEvents.recipes` 回调里另加一条链，使用 `.id('tutorial:sand')`、`.registryName('sand')`、`.time(40)`，并把输入、输出改成沙子和玻璃。
 
 ## 二、根字段和结算时机
 
@@ -135,8 +138,8 @@ ServerEvents.recipes(event => {
 
 | 阶段 | 引擎在做什么 | 拿圆石配方（单份）举例 |
 |---|---|---|
-| **1. 开工** | 校验环境条件、一次性扣掉普通输入与选中的催化剂、锁定本批修改器与并行数 | 从输入仓扣走 `1` 个圆石 |
-| **2. 加工中** | 每个成功推进的 tick 复检环境，并结算 `perTick` 资源（能源、逐 tick 流体/气体等） | 连续 `100` 个 tick，每 tick 扣 `20` FE |
+| **1. 开工** | 检查环境和本批必出物品、流体的空间，再扣除普通输入与选中的催化剂，确定本批修改器和并行数 | 从输入仓扣走 `1` 个圆石 |
+| **2. 加工中** | 每个成功推进的 tick 复检环境，并结算 `perTick` 资源（能源、逐 tick 流体/气体等） | 推进 `100` 刻。基础配方不耗电，选学示例每刻消耗 `20` FE |
 | **3. 完工** | 结算所有输出项并按各自概率掷点，把成品塞进输出仓 | 往输出仓放进 `1` 个石头 |
 
 如果加工中突然断电或断供逐 tick 流体，默认行为听机器的 `failure-action`：

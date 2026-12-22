@@ -2,15 +2,15 @@
 
 [![MMCER regression](https://github.com/xiansi506/modular-machinery-community-edition-reborn/actions/workflows/mmcer.yml/badge.svg?branch=main)](https://github.com/xiansi506/modular-machinery-community-edition-reborn/actions/workflows/mmcer.yml)
 
-为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **0.129.2**，通信协议 **14**。
+为 **Minecraft 1.20.1 / Forge / Java 17** 提供自定义多方块机械框架。当前源码 **1.0.0**，通信协议 **14**。
 
 用 JSON 或 KubeJS 定义机器结构与加工配方，组合仓口、并行、工厂线程和升级系统，构建自己的工业流程。模组不内置机器和机器加工配方，仓库提供可选示例。
 
-**[下载 MMCER 0.129.2](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/download/v0.129.2/modular-machinery-reborn-0.129.2.jar)** · [SHA-256](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/download/v0.129.2/SHA256.txt) · [发行说明](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/tag/v0.129.2)
+**[下载 MMCER 1.0.0](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/download/v1.0.0/modular-machinery-reborn-1.0.0.jar)** · [SHA-256](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/download/v1.0.0/SHA256.txt) · [发行说明](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/tag/v1.0.0)
 
 ## 整合包作者从这里开始
 
-第一次用 MMCER，先装[免供电入门包](modular-machinery-reborn/examples/docs-quickstart/README.md)，按[搭建图](modular-machinery-reborn/docs/使用说明.md#先做出第一块石头)摆三个方块。看到 1 圆石变成 1 石头后，再[加一条沙子制玻璃配方](modular-machinery-reborn/docs/KJS-配方指南.md#用第二条配方验证自己改对了)。
+从[创建圆石加工机](modular-machinery-reborn/docs/使用说明.md#第一课-创建机械)开始，写出机器结构和配方，再给同一台机器[添加沙子烧玻璃的配方](modular-machinery-reborn/docs/KJS-配方指南.md#用第二条配方验证自己改对了)。
 
 [教程目录](modular-machinery-reborn/docs/README.md) · [示例与依赖](modular-machinery-reborn/examples/README.md) · [文件放置和重载](modular-machinery-reborn/docs/安装与重载.md) · [发布前检查](modular-machinery-reborn/docs/已知限制.md#发布前检查) · [English quickstart](modular-machinery-reborn/docs/en/Quickstart.md)
 
@@ -68,6 +68,7 @@
 
 - [最新公开版](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases/latest) · [所有发行版](https://github.com/xiansi506/modular-machinery-community-edition-reborn/releases) · [各版本校验记录](releases/modular-machinery-reborn/README.md)。源码和开发归档可能领先于公开发行版。
 - 客户端与服务端使用相同版本；新增专属控制器等注册内容需要重启，普通定义按教程重载。
+- [1.0.0 更新记录](modular-machinery-reborn/docs/归档/版本记录/更新记录-1.0.0.md) · [升级和恢复](modular-machinery-reborn/docs/安装与重载.md#升级已有世界)
 - 0.129.2 修复血魔法意志保存，完善输出受阻、缺电和 Jade 暂停提示。[版本记录](modular-machinery-reborn/docs/归档/版本记录/更新记录-0.129.2.md)
 - 0.129.1 补充暂停原因，修复可选联动诊断、配方编辑和结构预览问题。[版本记录](modular-machinery-reborn/docs/归档/版本记录/更新记录-0.129.1.md)
 - 0.129.0 工厂缺件时保留已开工的任务。修好原结构后，普通线程与核心线程都能继续加工。[版本记录](modular-machinery-reborn/docs/归档/版本记录/更新记录-0.129.0.md)

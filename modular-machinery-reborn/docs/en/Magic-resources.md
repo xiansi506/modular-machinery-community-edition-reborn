@@ -1,6 +1,6 @@
 # Magic resources: Botania, Nature’s Aura and Blood Magic 3
 
-For **MMCER 0.129.1 / Minecraft 1.20.1 / Forge**, protocol **14**. Installing an optional integration registers its hatches and requirement types. API checks used **Botania 1.20.1-455-FORGE**, **Nature’s Aura 39.4** and **Blood Magic 3.3.8-50**. Install the dependencies for each integration you choose.
+For **MMCER 1.0.0 / Minecraft 1.20.1 / Forge**, protocol **14**. Installing an optional integration registers its hatches and requirement types. API checks used **Botania 1.20.1-455-FORGE**, **Nature’s Aura 39.4** and **Blood Magic 3.3.8-50**. Install the dependencies for each integration you choose.
 
 Custom machines can consume and produce these resources. This does not import recipes from third-party machines such as the Blood Altar. Choose [one example pack](../../examples/magic-resources/README.md) and test one cobblestone first. The Botania example consumes 1,000 Mana, the Nature’s Aura example consumes 100 Overworld Aura, and the Blood Magic example consumes 100 LP and produces 0.25 default Will. Each produces one stone in 100 ticks without FE.
 
@@ -118,6 +118,6 @@ Reservations share the identity of the actual resource. Failed commits roll back
 
 JEI uses a blue gauge for Mana, a green gauge for Aura and colored text cells for LP and Will, with complete descriptions and script tooltips. There is no separate magic ingredient index or R/U lookup. Split menu words preserve double readings, and chunk update packets omit the orb’s private binding NBT.
 
-Offline checks used actual published APIs and resource classes for simulation, payment, cancellation, shared balances, rollback and persistent caches. No Forge game was launched. Real bursts, sparks, flowers, Aura effects, SoulNetwork persistence across game restarts, multiplayer synchronization and full Forge event dispatch still require in-game acceptance.
+Single-player samples covered mana bursts, sparks, Aura, LP and default demon will. When lowering mana capacity, drain the existing surplus before adding more. Check source and destination chunks after a restart. Previously lost will cannot be recovered automatically.
 
 [中文说明](../联动/魔法资源.md) · [Recipe guide](../KJS-配方指南.md) · [Documentation index](../README.md)

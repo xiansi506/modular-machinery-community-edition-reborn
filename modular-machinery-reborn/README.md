@@ -1,14 +1,14 @@
 # Modular Machinery: Community Edition Reborn（MMCER）
 
-**Minecraft 1.20.1 / Forge / Java 17 · 0.129.2 · 协议 14**
+**Minecraft 1.20.1 / Forge / Java 17 · 1.0.0 · 协议 14**
 
-[0.129.2 更新记录](docs/归档/版本记录/更新记录-0.129.2.md)。
+[正式版更新记录](docs/归档/版本记录/更新记录-1.0.0.md) · [升级与恢复](docs/安装与重载.md#升级已有世界) · [0.129.2 更新记录](docs/归档/版本记录/更新记录-0.129.2.md)。
 
 自定义多方块机械框架，支持结构、配方、并行、工厂线程、升级和资源联动。[项目主页与联动清单](../README.md) · [中文简介](docs/简介.md) · [English](docs/en/Introduction.md)。
 
 ## 整合包作者从这里开始
 
-第一次用 MMCER，先装[免供电入门包](examples/docs-quickstart/README.md)，按[搭建图](docs/使用说明.md#先做出第一块石头)摆三个方块。看到 1 圆石变成 1 石头后，再[加一条沙子制玻璃配方](docs/KJS-配方指南.md#用第二条配方验证自己改对了)。
+从[创建圆石加工机](docs/使用说明.md#第一课-创建机械)开始，写出机器结构和配方，再给同一台机器[添加沙子烧玻璃的配方](docs/KJS-配方指南.md#用第二条配方验证自己改对了)。
 
 [教程目录](docs/README.md) · [示例与依赖](examples/README.md) · [文件放置和重载](docs/安装与重载.md) · [发布前检查](docs/已知限制.md#发布前检查) · [English quickstart](docs/en/Quickstart.md)
 

@@ -1,11 +1,11 @@
 # 选一套 MMCER 教学示例
 
-适用 0.129.1。先在测试世界装一套，做出预期产物或看到预览后再扩展。目录名 `datapack` 在多份示例里重复，复制时给每个包取独立名称。
+适用 1.0.0。先在测试世界装一套，做出预期产物或看到预览后再扩展。目录名 `datapack` 在多份示例里重复，复制时给每个包取独立名称。
 
 | 目标 | 示例与安装说明 | 在 MMCER 之外准备 | 怎么判断成功 |
 |---|---|---|---|
-| 第一次加工 | [圆石加工机](docs-quickstart/README.md) | 免供电版无需额外模组 | 1 圆石变 1 石头 |
-| 加能源或改用脚本 | [供电 JSON 或 KubeJS](docs-quickstart/README.md) | FE 电源，脚本版另需 KubeJS 6 | 100 tick 共用 2000 FE |
+| 第一次加工 | [圆石加工机](docs-quickstart/README.md) | 只需 MMCER | 1 圆石变 1 石头 |
+| 加能源或改用脚本 | [能源设置与脚本](docs-quickstart/README.md) | FE 电源，脚本版另需 KubeJS 6 | 100 tick 共用 2000 FE |
 | 给机器添加专属控制器和升级 | [整合包作者示例](pack-author/README.md) | 预注册需重启两端 | 专属方块可用，升级总线在结构中生效 |
 | 练习重复段、标签与收尾段 | [分层加工机](docs-advanced/README.md) | FE 电源 | 0～3 层玻璃加金块封顶均可成型 |
 | 只看预览 NBT | [箱子、旗帜和告示牌](preview-nbt/README.md) | 脚本版另需 KubeJS 6 | 查看蓝图中的显示效果，本例没有加工配方 |

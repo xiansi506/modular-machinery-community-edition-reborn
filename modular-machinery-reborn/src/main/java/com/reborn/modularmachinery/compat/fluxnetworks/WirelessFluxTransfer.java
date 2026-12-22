@@ -40,7 +40,7 @@ public final class WirelessFluxTransfer extends TransferHandler {
     public void refresh() { mBuffer = storage.getEnergyStoredL(); }
     @Override public void onCycleStart() { beforeCycle.run(); refresh(); spent = 0; cycling = true; mChange = 0; }
     @Override public long getRequest() {
-        return input && active.getAsBoolean() ? Math.min(storage.getMaxEnergyStoredL() - storage.getEnergyStoredL(), available()) : 0;
+        return input && active.getAsBoolean() ? Math.min(Math.max(0L, storage.getMaxEnergyStoredL() - storage.getEnergyStoredL()), available()) : 0;
     }
     @Override public void addToBuffer(long amount) {
         // The native network has already debited the plug. Its promised request must fit in full.
@@ -52,7 +52,7 @@ public final class WirelessFluxTransfer extends TransferHandler {
     @Override public long removeFromBuffer(long amount) {
         if (input || !cycling || !active.getAsBoolean() || amount <= 0) return 0;
         long moved = Math.min(amount, Math.min(storage.getEnergyStoredL(), available()));
-        storage.setStored(storage.getEnergyStoredL() - moved);
+        storage.restoreStored(storage.getEnergyStoredL() - moved);
         spent += moved;
         refresh();
         return moved;
@@ -67,7 +67,7 @@ public final class WirelessFluxTransfer extends TransferHandler {
         if (type == FluxConstants.NBT_TILE_SETTINGS) return;
         super.readCustomTag(tag, type);
         long receivedBuffer = Math.max(0, mBuffer);
-        storage.setStored(receivedBuffer);
+        storage.restoreStored(receivedBuffer);
         setLimit(getRawLimit());
         setPriority(getRawPriority());
         cycling = false; spent = 0;

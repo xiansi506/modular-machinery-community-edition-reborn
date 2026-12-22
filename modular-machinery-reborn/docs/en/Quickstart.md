@@ -1,24 +1,18 @@
 # Build your first machine
 
-[English guides](README.md) · [中文教程](../使用说明.md#先做出第一块石头) · [Example files](../../examples/docs-quickstart/)
+[Documentation](README.md) · [中文教程](../使用说明.md)
 
-**MMCER 0.129.1 · Minecraft 1.20.1 · Forge · Java 17 · protocol 14**
+Use a test instance with Minecraft 1.20.1, Forge, Java 17 and MMCER. Create a creative world with commands enabled. These files apply to every world in this instance.
 
-Start with one cobblestone and three blocks. This example needs only MMCER. You can add power, JEI or KubeJS later. Use a creative test world with command permission level 2. On a dedicated server, install the same mod version on both sides and put the data pack in the server’s active world.
+## Define the machine
 
-## Install the data pack
+Open `config/modular_machinery_reborn/` in the game directory. Create `machinery/` and `recipes/` if needed. Save [stone_processor.json](../../examples/docs-quickstart/no-fe/data/tutorial/machinery/stone_processor.json) in `machinery/`. The controller is the origin. West is x = −1 and east is x = 1.
 
-1. Download the repository source. Find [no-fe](../../examples/docs-quickstart/no-fe/) under `modular-machinery-reborn/examples/docs-quickstart/`. Copy that entire folder into `<world>/datapacks/`. For single player, look under `saves/<world>/` in your instance.
-2. Check the tree below. In particular, `pack.mcmeta` must sit directly inside `no-fe/`.
-3. Run `/reload` and `/datapack list enabled`. Look for `file/no-fe`. Run `/mm-get_blueprint tutorial:stone_processor` and right-click the blueprint to preview the structure. You can form this machine without inserting a blueprint.
+Run `/reload` and `/mm-get_blueprint tutorial:stone_processor`. Right-click the blueprint to preview the layout.
 
-```text
-<world>/datapacks/no-fe/
-├── pack.mcmeta
-└── data/tutorial/
-    ├── machinery/stone_processor.json
-    └── recipes/stone.json
-```
+## Add the recipe
+
+Save [stone.json](../../examples/docs-quickstart/no-fe/data/tutorial/recipes/stone.json) in `recipes/`. Its `machine` field matches the machine ID. In this directory the recipe ID is `modular_machinery_reborn:stone`. Run `/reload` and `/mm-syntax`.
 
 ## Build and run one batch
 
@@ -34,26 +28,29 @@ Check that the controller recognizes `tutorial:stone_processor`. Leave the outpu
 
 ## Make your first change
 
-The [machine file](../../examples/docs-quickstart/no-fe/data/tutorial/machinery/stone_processor.json) defines the structure. Its `registryname` must match `machine` in the [recipe file](../../examples/docs-quickstart/no-fe/data/tutorial/recipes/stone.json). The recipe’s own ID, `tutorial:stone`, comes from its data pack path.
-
-In your installed `recipes/stone.json`, change `"recipeTime": 100` to `"recipeTime": 40`. Let any active batch finish, run `/reload`, then insert one more cobblestone. The new batch should finish in about **2 seconds**. To add a second recipe, copy that file to `recipes/sand.json`, change `registryName` to `sand` and change the two items to `minecraft:sand` and `minecraft:glass`. Keep the same `machine`. Reload and test with sand.
+Wait for the current batch to finish. Change `recipeTime` in `recipes/stone.json` from 100 to 40 and run `/reload`. One cobblestone now takes about two seconds. Restore 100 before the energy exercise.
 
 ## If the machine stays idle
 
 | Symptom | Check first |
 |---|---|
-| Pack missing | Check the world path and folder depth. Read `logs/latest.log` for JSON errors. |
-| Pack enabled but blueprint command fails | Check the exact machine ID and look for duplicate definitions or missing mods. Run `/mm-syntax`. |
+| Machine missing | Check the instance configuration directory. Read `logs/latest.log` for JSON errors. |
+| Blueprint command fails | Check the exact machine ID and look for duplicate definitions or missing mods. Run `/mm-syntax`. |
 | Controller does not form | Stand next to it and run `/mm-diagnose`. Confirm the reported coordinates. The command picks a nearby controller by distance. Compare facing and hatch positions with the blueprint. |
+| Waiting for power | Restore the required FE per tick. Under the default pause policy, the current job resumes without new ingredients. |
+| Waiting at 99% | Free space for all outputs and verify end conditions. Jade excludes jobs blocked at settlement from factory energy demand. Other jobs may still run. |
+| Missing or changed recipe after loading | Restore the original definition under the indicated ID and run `/reload`. A factory waits for all saved jobs to match. |
+| Old job cannot be verified | Finish it on a backup using the original version, then upgrade a fresh copy. |
 | Machine forms but produces nothing | Set recipe selection to automatic, remove redstone power, make room in the output, and check which input and energy the installed recipe needs. |
+
+Empty fluid, gas and energy buffers before breaking a hatch. They do not turn into item drops. Reopen the menu after replacing a hatch.
+
+After lowering FE, mana or Ember capacity, the hatch retains its balance. Drain it below the new limit before supplying more. When testing automation, include machine buffers, pipes and network storage in the total. Compare before and after a full restart.
 
 ## Add power or use scripts
 
-These variants reuse both IDs. Finish the current batch and move the previous pack or script out of its loading directory before switching. Install **one** variant and run `/reload`.
+Compare your two files with the [machine](../../examples/docs-quickstart/datapack/data/tutorial/machinery/stone_processor.json) and [recipe](../../examples/docs-quickstart/datapack/data/tutorial/recipes/stone.json) examples. Add the energy input hatch to `parts` and the energy input to `requirements`. Reload, place the hatch below the controller and supply 20 FE/t for 100 ticks (2,000 FE).
 
-- **Powered JSON** — Copy [datapack](../../examples/docs-quickstart/datapack/) to `<world>/datapacks/mm_quickstart/`. For a [character layout](Introduction.md#character-patterns-for-machine-json), replace just `data/tutorial/machinery/stone_processor.json` with the [pattern file](../../examples/docs-quickstart/pattern/stone_processor.json).
-- **Powered KubeJS** — Install KubeJS 6 and its dependencies. Copy [mm_quickstart.js](../../examples/docs-quickstart/kubejs/mm_quickstart.js) into `<instance>/kubejs/server_scripts/`.
-
-Both powered variants need an energy input hatch directly **below** the controller. Supply 20 FE/t for 100 ticks, or 2,000 FE per unmodified craft.
+The [KubeJS script](../../examples/docs-quickstart/kubejs/mm_quickstart.js) defines both the machine and recipe. Use it only after moving the original definitions outside their loading directories.
 
 For a dedicated controller block, keep your complete definition and add [this declaration](../../examples/docs-quickstart/claims/stone_processor.json) to `config/modular_machinery_reborn/machinery/` on both sides. Restart both for block registration. For a new design, use the [structure tool](Construct-tool.md) and [recipe editor](Visual-recipe-editor.md). Install their exports before reloading.

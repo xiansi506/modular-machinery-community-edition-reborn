@@ -1,5 +1,7 @@
 package com.reborn.modularmachinery.compat.magic;
 
+import com.reborn.modularmachinery.magic.StoredBalance;
+
 import com.reborn.modularmachinery.magic.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.common.capabilities.Capability;
@@ -30,8 +32,10 @@ public final class EmberBackend implements MagicBackend {
     public double stored() { return stored; }
     private boolean active() { return valid && !hatch.isRemoved() && hatch.getLevel() != null && !hatch.getLevel().isClientSide; }
     private void stored(double amount) {
-        if (!Double.isFinite(amount)) return;
-        double next = Math.max(0, Math.min(capacity(), amount));
+        restoreBalance(StoredBalance.transfer(stored, amount, capacity()));
+    }
+    private void restoreBalance(double amount) {
+        double next = StoredBalance.saved(amount);
         if (next != stored) { stored = next; hatch.changed(); }
     }
     public LazyOptional<?> capability(Capability<?> queried) { return queried == capability ? view : null; }
@@ -69,7 +73,7 @@ public final class EmberBackend implements MagicBackend {
             double capacity = data.getDouble("embers:ember_capacity");
             if (Double.isFinite(capacity) && capacity >= 0 && capacity <= 1000000000d) clientCapacity = capacity;
         }
-        double amount = data.getDouble("embers:ember"); stored(Double.isFinite(amount) ? amount : 0);
+        restoreBalance(data.getDouble("embers:ember"));
     }
     @Override public void invalidate() { valid = false; view.invalidate(); }
     @Override public void revive() { valid = true; view = LazyOptional.of(() -> ember); }
@@ -91,7 +95,7 @@ public final class EmberBackend implements MagicBackend {
                 if (!simulate) stored(stored+moved);
                 return moved;
             }
-            public void restore(Object snapshot) { stored((Double)snapshot); }
+            public void restore(Object snapshot) { restoreBalance((Double)snapshot); }
         };
     }
 }

@@ -68,7 +68,7 @@ public final class MeItemBusBlockEntity extends MachineHatchBlockEntity
 
     /** C4-II：流体半边的内部罐（9 × 8000 mB，两种总线都有；所有者拍板并入现有总线，不另立方块）。 */
     private final com.reborn.modularmachinery.block.MeFluidTanks fluidTanks =
-            new com.reborn.modularmachinery.block.MeFluidTanks();
+            new com.reborn.modularmachinery.block.MeFluidTanks(this::setChanged);
 
     @Nullable private final com.reborn.modularmachinery.block.MeGasStorage gasTanks =
             net.minecraftforge.fml.ModList.get().isLoaded("mekanism")

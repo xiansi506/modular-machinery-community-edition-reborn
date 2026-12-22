@@ -198,7 +198,8 @@ public final class MachineControllerBlockEntity extends BlockEntity implements M
     public java.util.UUID paidInputIdentity() { return paidInputIdentity; }
     /** Conservative ownership: another paid batch on this controller may delay, never hasten unlock. */
     public boolean hasPaidInputWork() {
-        return activeRecipeId != null || factoryEngine.workingThreadCount() > 0 || pendingFactoryState != null;
+        return activeRecipeId != null || factoryEngine.workingThreadCount() > 0
+                || (pendingFactoryState != null && FactoryEngine.hasSavedWork(pendingFactoryState));
     }
     private int maxProgress = 1;
     private boolean formed;

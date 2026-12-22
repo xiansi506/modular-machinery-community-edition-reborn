@@ -114,7 +114,7 @@ public final class MePatternProviderMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         // Shift-click moves real manual inputs; encoded patterns use the dedicated pattern interaction.
-        if (index < 36 || index >= slots.size()) return ItemStack.EMPTY;
+        if (index < 36 || index >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
         var slot = slots.get(index); if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         var stack = slot.getItem(); var original = stack.copy();
         if (index < 38) { if (!moveItemStackTo(stack, 38, slots.size(), true)) return ItemStack.EMPTY; }
@@ -125,9 +125,7 @@ public final class MePatternProviderMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return !this.provider.isRemoved()
-                && player.level() == this.provider.getLevel()
-                && player.distanceToSqr(Vec3.atCenterOf(this.provider.getBlockPos())) <= 64.0;
+        return BlockEntityMenuAccess.stillValid(player, this.provider);
     }
 
     @Override

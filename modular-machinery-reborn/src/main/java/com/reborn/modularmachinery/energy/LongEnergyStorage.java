@@ -39,16 +39,21 @@ public final class LongEnergyStorage extends EnergyStorage implements LongEnergy
     @Override public boolean canExtract() { return extractL > 0; }
     @Override public boolean canReceive() { return receiveL > 0; }
     public void setStored(long value) {
-        long next = Math.max(0, Math.min(capacityL, value));
+        restoreStored(Math.min(capacityL, value));
+    }
+    /** Saved balances and rollback snapshots may predate a capacity reduction.
+     * Never use this path to accept a new transfer. */
+    public void restoreStored(long value) {
+        long next = Math.max(0, value);
         if (next != stored) { stored = next; changed.run(); }
     }
     /** Brandon's Core specifies the absolute amount changed, including for negative requests. */
     public long modify(long amount) {
-        long moved = amount >= 0 ? Math.min(amount, capacityL - stored)
+        long moved = amount >= 0 ? Math.min(amount, Math.max(0L, capacityL - stored))
                 : Math.min(amount == Long.MIN_VALUE ? Long.MAX_VALUE : -amount, stored);
         if (moved > 0) { stored += amount >= 0 ? moved : -moved; changed.run(); }
         return moved;
     }
     @Override public Tag serializeNBT() { return LongTag.valueOf(stored); }
-    @Override public void deserializeNBT(Tag tag) { setStored(tag instanceof NumericTag value ? value.getAsLong() : 0); }
+    @Override public void deserializeNBT(Tag tag) { restoreStored(tag instanceof NumericTag value ? value.getAsLong() : 0); }
 }

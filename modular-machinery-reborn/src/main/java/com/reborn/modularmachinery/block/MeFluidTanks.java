@@ -37,8 +37,15 @@ public final class MeFluidTanks implements IFluidHandler,
     private final FluidTank[] tanks = new FluidTank[SLOTS];
 
     public MeFluidTanks() {
+        this(() -> {});
+    }
+
+    /** Recipe commits can change a tank without any AE network transfer that tick. */
+    public MeFluidTanks(Runnable changed) {
         for (int i = 0; i < SLOTS; i++) {
-            this.tanks[i] = new FluidTank(CAPACITY);
+            this.tanks[i] = new FluidTank(CAPACITY) {
+                @Override protected void onContentsChanged() { changed.run(); }
+            };
         }
     }
 
@@ -104,7 +111,7 @@ public final class MeFluidTanks implements IFluidHandler,
         // 同一次 fill 可以跨多个罐；SIMULATE 与 EXECUTE 使用相同顺序。
         int remaining = resource.getAmount();
         for (FluidTank tank : this.tanks) {
-            if (!tank.getFluid().isEmpty() && tank.getFluid().isFluidEqual(resource)) {
+            if (tank.getFluidAmount() < tank.getCapacity() && !tank.getFluid().isEmpty() && tank.getFluid().isFluidEqual(resource)) {
                 remaining -= tank.fill(new FluidStack(resource, remaining), action);
             }
             if (remaining <= 0) return resource.getAmount();

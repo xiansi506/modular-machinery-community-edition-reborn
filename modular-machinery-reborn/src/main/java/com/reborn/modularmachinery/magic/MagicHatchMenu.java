@@ -23,9 +23,9 @@ public final class MagicHatchMenu extends AbstractContainerMenu {
     }
     public MagicHatchMenu(int id, Inventory inventory, FriendlyByteBuf buf) { this(id, inventory, (MagicHatchBlockEntity) inventory.player.level().getBlockEntity(buf.readBlockPos())); }
     @Override public void broadcastChanges() { hatch.refreshMenuData(); super.broadcastChanges(); }
-    @Override public boolean stillValid(Player player) { return !hatch.isRemoved() && player.level() == hatch.getLevel() && player.distanceToSqr(hatch.getBlockPos().getCenter()) <= 64; }
+    @Override public boolean stillValid(Player player) { return com.reborn.modularmachinery.menu.BlockEntityMenuAccess.stillValid(player, hatch); }
     @Override public ItemStack quickMoveStack(Player player, int index) {
-        if (index < 0 || index >= slots.size()) return ItemStack.EMPTY;
+        if (index < 0 || index >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
         Slot slot = slots.get(index); if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), original = stack.copy();
         boolean moved = index >= 36 ? moveItemStackTo(stack, 0, 36, true)

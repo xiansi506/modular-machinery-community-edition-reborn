@@ -811,7 +811,7 @@ public class MachineHatchBlockEntity extends BlockEntity implements net.minecraf
         }
         if (this.energy != null && tag.contains(TAG_ENERGY)) {
             // Exact replacement, independent of transfer limits; getLong accepts legacy IntTag saves.
-            if (this.energy instanceof LongEnergyStorage wide) wide.setStored(tag.getLong(TAG_ENERGY));
+            if (this.energy instanceof LongEnergyStorage wide) wide.restoreStored(tag.getLong(TAG_ENERGY));
             else this.energy.deserializeNBT(net.minecraft.nbt.IntTag.valueOf(EnergyAccess.asInt(tag.getLong(TAG_ENERGY))));
         }
         this.machineColor = tag.contains(TAG_COLOR) ? tag.getInt(TAG_COLOR) : null;

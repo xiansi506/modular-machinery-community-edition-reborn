@@ -17,33 +17,32 @@ import java.util.function.Consumer;
  * all walked their {@code IOInventory}, called {@code spawnAsEntity} and cleared the slot. On 1.20.1 there is
  * no {@code breakBlock}; the equivalent moments are {@code onRemove} (the block state really changed, including
  * explosions and replacement) and {@code playerDestroy} (a player broke it). Both funnel through here so the
- * copy-then-clear order is written once.
+ * detach-before-spawn order is written once.
  *
  * <p>Only items are spilled. The original did not drop the contents of fluid or gas tanks, and this helper
  * therefore takes an {@link ItemStackHandler}, not a block entity: a fluid or energy hatch passes {@code null}
  * and nothing happens.
  */
-final class ItemStackDrops {
+public final class ItemStackDrops {
 
     private ItemStackDrops() {
     }
 
     /**
-     * Hands every non-empty stack to {@code sink}, then empties its slot.
+     * Detach each stack before the spawn callback can re-enter removal or extract it.
      *
      * @return the number of stacks handed over
      */
-    static int clearInto(ItemStackHandler items, Consumer<ItemStack> sink) {
+    public static int clearInto(ItemStackHandler items, Consumer<ItemStack> sink) {
         int moved = 0;
         for (int slot = 0; slot < items.getSlots(); slot++) {
             ItemStack stack = items.getStackInSlot(slot);
             if (stack.isEmpty()) {
                 continue;
             }
-            // Copy before clearing: the handler may hand out a live reference, and the caller is about to
-            // spawn the stack into the world.
-            sink.accept(stack.copy());
+            ItemStack detached = stack.copy();
             items.setStackInSlot(slot, ItemStack.EMPTY);
+            sink.accept(detached);
             moved++;
         }
         return moved;

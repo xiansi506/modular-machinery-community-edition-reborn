@@ -65,6 +65,7 @@ final class HatchAutoIo {
      * @return 是否真的移动了物品
      */
     static boolean pull(IItemHandler external, ItemStackHandler internal) {
+        if (external == internal) return false;
         boolean moved = false;
         for (int externalSlot = 0; externalSlot < external.getSlots(); externalSlot++) {
             ItemStack externalStack = external.getStackInSlot(externalSlot);
@@ -73,7 +74,10 @@ final class HatchAutoIo {
             }
             for (int internalSlot = 0; internalSlot < internal.getSlots(); internalSlot++) {
                 ItemStack internalStack = internal.getStackInSlot(internalSlot);
-                int maxCanExtract = Math.min(externalStack.getCount(), externalStack.getMaxStackSize());
+                if (!internal.isItemValid(internalSlot, externalStack)) continue;
+                int maxCanExtract = Math.min(internal.getSlotLimit(internalSlot),
+                        Math.min(externalStack.getCount(), externalStack.getMaxStackSize()));
+                if (maxCanExtract <= 0) continue;
                 if (internalStack.isEmpty()) {
                     ItemStack extracted = external.extractItem(externalSlot, maxCanExtract, false);
                     if (extracted.isEmpty()) {
@@ -122,6 +126,7 @@ final class HatchAutoIo {
      * @return 是否真的移动了物品
      */
     static boolean push(ItemStackHandler internal, IItemHandler external) {
+        if (external == internal) return false;
         boolean moved = false;
         for (int externalSlot = 0; externalSlot < external.getSlots(); externalSlot++) {
             ItemStack externalStack = external.getStackInSlot(externalSlot);
@@ -143,7 +148,7 @@ final class HatchAutoIo {
                     }
                 }
                 int before = internalStack.getCount();
-                ItemStack remainder = external.insertItem(externalSlot, internalStack, false);
+                ItemStack remainder = external.insertItem(externalSlot, internalStack.copy(), false);
                 int inserted = before - remainder.getCount();
                 if (inserted <= 0) {
                     break;

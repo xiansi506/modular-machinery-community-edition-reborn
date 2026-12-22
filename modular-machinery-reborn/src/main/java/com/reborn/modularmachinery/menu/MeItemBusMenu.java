@@ -150,6 +150,7 @@ public final class MeItemBusMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (index < 0 || index >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
         ItemStack copy = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (slot == null || !slot.hasItem()) {
@@ -181,8 +182,7 @@ public final class MeItemBusMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return !this.hatch.isRemoved()
-                && player.distanceToSqr(Vec3.atCenterOf(this.hatch.getBlockPos())) <= 64.0;
+        return BlockEntityMenuAccess.stillValid(player, this.hatch);
     }
 
     @Override

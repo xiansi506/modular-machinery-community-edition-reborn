@@ -35,7 +35,7 @@ public final class EnergyAccess {
         if (stored(storage) != before - debit)
             throw new IllegalStateException("Energy source changed outside this transfer; refusing to overwrite it");
         long value = before - credit;
-        if (storage instanceof LongEnergyStorage wide) wide.setStored(value);
+        if (storage instanceof LongEnergyStorage wide) wide.restoreStored(value);
         else ((net.minecraftforge.energy.EnergyStorage) storage).deserializeNBT(net.minecraft.nbt.IntTag.valueOf((int) value));
     }
     public static final class TransferFailure extends IllegalStateException {

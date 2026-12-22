@@ -1,10 +1,12 @@
 # English documentation
 
-**MMCER 0.129.1 · Minecraft 1.20.1 / Forge / Java 17 · protocol 14**
+**MMCER 1.0.0 · Minecraft 1.20.1 / Forge / Java 17 · protocol 14**
+
+**Version 1.0.0.** Back up your world and try upgrades on a copy. See [troubleshooting and recovery](Quickstart.md#if-the-machine-stays-idle) before adding more materials to a paused job.
 
 **New to MMCER?** [Build a three-block machine](Quickstart.md), turn cobblestone into stone and change the processing time. The first example needs no power source or scripting mod.
 
-[Install the example](Quickstart.md#install-the-data-pack) · [Troubleshoot](Quickstart.md#if-the-machine-stays-idle) · [Add power or scripts](Quickstart.md#add-power-or-use-scripts) · [中文教程](../README.md)
+[Define the machine](Quickstart.md#define-the-machine) · [Troubleshoot](Quickstart.md#if-the-machine-stays-idle) · [Add power or scripts](Quickstart.md#add-power-or-use-scripts) · [中文教程](../README.md)
 
 | Guide | Topic |
 |---|---|

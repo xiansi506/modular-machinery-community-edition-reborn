@@ -2,6 +2,17 @@ package com.reborn.modularmachinery.block;
 
 import com.reborn.modularmachinery.api.event.*;
 import com.reborn.modularmachinery.recipe.MachineRecipe;
+import com.reborn.modularmachinery.recipe.FluidRequirement;
+import com.reborn.modularmachinery.recipe.IOType;
+import com.reborn.modularmachinery.recipe.RecipeModifiers;
+import com.reborn.modularmachinery.machine.HatchCollection;
+import com.reborn.modularmachinery.recipe.ResourceTransaction;
+import com.reborn.modularmachinery.magic.StoredBalance;
+import net.minecraftforge.items.ItemStackHandler;
+import com.reborn.modularmachinery.energy.LongEnergyStorage;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraft.world.level.material.Fluids;
 import com.reborn.modularmachinery.compat.ModCompat;
 import com.reborn.modularmachinery.compat.mekanism.MekanismModule;
 import net.minecraft.core.BlockPos;
@@ -34,6 +45,189 @@ import java.util.function.Consumer;
 public final class FactoryLifecycleTest {
     private static BlockState block(String name) {
         return ForgeRegistries.BLOCKS.getValue(new ResourceLocation("modular_machinery_reborn", name)).defaultBlockState();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void fullBeforePayment(GameTestHelper t) {
+        for (boolean factory : new boolean[]{false,true}) {
+            Rig r = new Rig(t, factory, factory ? 1 : 0);
+            var out = r.hatch(r.pos.east()).itemHandler();
+            for (int i=0; i<out.getSlots(); i++) out.setStackInSlot(i,new ItemStack(Items.DIRT,64));
+            r.feed(0,Items.SAND,1);
+            r.run(160);
+            t.assertTrue(!r.be.hasPaidInputWork() && r.energy()==r.initial
+                    && r.count(r.pos.west(),Items.SAND)==1, "preblocked item paid, factory="+factory);
+            out.setStackInSlot(0,ItemStack.EMPTY);
+            r.run(180);
+            t.assertTrue(r.out(Items.GLASS)==1 && r.initial-r.energy()==200, "item recovery, factory="+factory);
+        }
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void fluidAdmission(GameTestHelper t) {
+        var tank = new net.minecraftforge.fluids.capability.templates.FluidTank(2000);
+        tank.fill(new FluidStack(Fluids.WATER,1500), FluidAction.EXECUTE);
+        var ports = HatchCollection.builder().addFluidHandler(tank,false).build();
+        var id = new ResourceLocation("tutorial","admission");
+        var water = new FluidStack(Fluids.WATER,500);
+        var a = new FluidRequirement(IOType.OUTPUT,water,500,1F,false);
+        var b = new FluidRequirement(IOType.OUTPUT,water,500,1F,false);
+        var recipe = new MachineRecipe(id,"tutorial:base_normal","admission",100,List.of(a,b));
+        t.assertTrue(!recipe.canStart(ports) && !recipe.prepareStart(ports,RecipeModifiers.EMPTY).feasible()
+                && !recipe.start(ports,t.getLevel().random)
+                && FluidRequirement.FAILURE_FLUID_OUTPUT_SPACE.equals(recipe.startFailure(ports,RecipeModifiers.EMPTY))
+                && tank.getFluidAmount()==1500,"combined fluid outputs overbooked");
+        var options = new com.google.gson.JsonObject();
+        options.addProperty("ignore-output-check",true);
+        b.setScriptOptions(options);
+        t.assertTrue(recipe.canStart(ports),"ignored output blocked admission");
+        b.setScriptOptions(new com.google.gson.JsonObject());
+        tank.drain(500,FluidAction.EXECUTE);
+        t.assertTrue(recipe.canStart(ports) && tank.getFluidAmount()==1000,"exact fit changed tank");
+        recipe.setParallelism(2);
+        t.assertTrue(!recipe.canStart(ports),"parallel outputs overbooked");
+        var chance = new FluidRequirement(IOType.OUTPUT,water,2000,0.5F,false);
+        t.assertTrue(new MachineRecipe(id,"tutorial:base_normal","chance",100,List.of(chance)).canStart(ports),
+                "chance output changed start behavior");
+        t.succeed();
+    }
+    @GameTest(template="lightning_fixture")
+    public static void deferredLockOwnership(GameTestHelper t) {
+        for (boolean factory : new boolean[]{false,true}) {
+            var state = block(factory ? "factory_controller" : "machine_controller");
+            var fresh = new MachineControllerBlockEntity(BlockPos.ZERO,state);
+            var restored = new MachineControllerBlockEntity(BlockPos.ZERO,state);
+            restored.load(fresh.saveWithoutMetadata());
+            t.assertTrue(!restored.hasPaidInputWork(), "idle load retained provider lock");
+            var rig = new Rig(t,factory,factory ? 1 : 0);
+            rig.feed(0, Items.SAND, 1);
+            rig.run(45);
+            restored.load(rig.be.saveWithoutMetadata());
+            t.assertTrue(restored.hasPaidInputWork(), "paid job lost provider lock");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void reducedEnergyCapacity(GameTestHelper t) {
+        var rig = new Rig(t,false,0);
+        var hatch = rig.hatch(rig.pos.below());
+        var buffer = (LongEnergyStorage)hatch.energyStorage();
+        long capacity = buffer.getMaxEnergyStoredL();
+        var saved = hatch.saveWithoutMetadata();
+        saved.putLong("energy", capacity + 50);
+        hatch.load(saved);
+        t.assertTrue(buffer.getEnergyStoredL()==capacity+50, "reload truncated energy");
+        t.assertTrue(buffer.receiveEnergyL(1,true)==0 && buffer.modify(10)==0, "overfull accepted FE");
+        var tx = new ResourceTransaction();
+        t.assertTrue(tx.energy(buffer).extractEnergy(25,false)==25, "overfull failed to extract");
+        tx.record(() -> false);
+        t.assertTrue(!tx.commit() && buffer.getEnergyStoredL()==capacity+50, "refund truncated FE");
+        buffer.extractEnergyL(51,false);
+        t.assertTrue(buffer.receiveEnergyL(5,false)==1 && buffer.getEnergyStoredL()==capacity, "capacity not enforced");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void meFluidPersistence(GameTestHelper t) {
+        int[] changes = {0};
+        var tanks = new MeFluidTanks(() -> changes[0]++);
+        var fill = new ResourceTransaction();
+        var water = new FluidStack(Fluids.WATER, 9000);
+        t.assertTrue(fill.fluids(tanks).fill(water,FluidAction.EXECUTE)==9000
+                && changes[0]==0 && tanks.getFluidInTank(0).isEmpty(), "planning mutated real tanks");
+        t.assertTrue(fill.commit() && changes[0]>0, "recipe did not mark fluid output for saving");
+        var before = tanks.serializeNBT();
+        var failed = new ResourceTransaction();
+        failed.fluids(tanks).drain(8500,FluidAction.EXECUTE);
+        failed.record(() -> false);
+        t.assertTrue(!failed.commit() && before.equals(tanks.serializeNBT()), "rollback changed tank distribution");
+        changes[0]=0;
+        var drain = new ResourceTransaction();
+        t.assertTrue(drain.fluids(tanks).drain(8500,FluidAction.EXECUTE).getAmount()==8500
+                && changes[0]==0 && drain.commit() && changes[0]>0, "input drain not saved");
+        var restored = new MeFluidTanks();
+        restored.deserializeNBT(tanks.serializeNBT());
+        t.assertTrue(restored.drain(9000,FluidAction.EXECUTE).getAmount()==500
+                && restored.drain(9000,FluidAction.EXECUTE).isEmpty(), "reload lost or repeated fluid");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void reducedMagicCapacity(GameTestHelper t) {
+        double old = StoredBalance.saved(150.25);
+        t.assertTrue(old==150.25 && StoredBalance.transfer(old,180,100)==old, "overfull magic insertion");
+        t.assertTrue(StoredBalance.transfer(old,140,100)==140, "partial drain discarded overflow");
+        t.assertTrue(StoredBalance.transfer(90,120,100)==100 && StoredBalance.transfer(5,3,0)==3,
+                "reduced capacity was ignored");
+        t.assertTrue(StoredBalance.saved(-1)==0 && StoredBalance.saved(Double.NaN)==0
+                && StoredBalance.saved(Double.POSITIVE_INFINITY)==0, "invalid stored value");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void itemTransferLimits(GameTestHelper t) {
+        var allowed = new ItemStackHandler(2) {
+            @Override public int getSlotLimit(int slot) { return 3; }
+            @Override public boolean isItemValid(int slot, ItemStack stack) { return slot==1; }
+        };
+        var source = new ItemStackHandler(1);
+        source.setStackInSlot(0, new ItemStack(Items.STONE, 8));
+        t.assertTrue(!HatchAutoIo.pull(source,source) && !HatchAutoIo.push(source,source)
+                && source.getStackInSlot(0).getCount()==8, "self transfer mutated a stack");
+        t.assertTrue(HatchAutoIo.pull(source,allowed) && allowed.getStackInSlot(0).isEmpty()
+                && allowed.getStackInSlot(1).getCount()==3 && source.getStackInSlot(0).getCount()==5,
+                "pull ignored filter or slot limit");
+        t.assertTrue(!HatchAutoIo.pull(source,allowed) && HatchAutoIo.push(allowed,source)
+                && source.getStackInSlot(0).getCount()==8 && allowed.getStackInSlot(1).isEmpty(), "round trip lost items");
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void failedMultiResourceCommit(GameTestHelper t) {
+        var items = new ResourceTransaction.NativeItems(2);
+        items.setStackInSlot(0,new ItemStack(Items.SAND,4));
+        var energy = new LongEnergyStorage(100,100,100,()->{});
+        energy.setStored(100);
+        var tanks = new MeFluidTanks();
+        for (boolean throwing : new boolean[]{false,true}) {
+            var tx = new ResourceTransaction();
+            tx.items(items).extractItem(0,2,false);
+            tx.energy(energy).extractEnergy(25,false);
+            tx.fluids(tanks).fill(new FluidStack(Fluids.WATER,500),FluidAction.EXECUTE);
+            tx.items(items).insertItem(1,new ItemStack(Items.GLASS,2),false);
+            var failure = new IllegalStateException("test interruption");
+            tx.record(() -> { if (throwing) throw failure; return false; });
+            try {
+                boolean committed = tx.commit();
+                t.assertTrue(!throwing && !committed, "failed operation accepted");
+            } catch (IllegalStateException ex) {
+                if (!throwing || ex!=failure) throw ex;
+            }
+            t.assertTrue(items.getStackInSlot(0).getCount()==4 && items.getStackInSlot(1).isEmpty()
+                    && energy.getEnergyStoredL()==100 && tanks.getFluidInTank(0).isEmpty(), "partial commit leaked");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template="lightning_fixture")
+    public static void nestedDropCallback(GameTestHelper t) {
+        var inventory = new ItemStackHandler(2);
+        inventory.setStackInSlot(0,new ItemStack(Items.STONE,3));
+        inventory.setStackInSlot(1,new ItemStack(Items.SAND,2));
+        var drops = new ArrayList<ItemStack>();
+        ItemStackDrops.clearInto(inventory, stack -> {
+            drops.add(stack);
+            if (drops.size()==1) {
+                t.assertTrue(inventory.getStackInSlot(0).isEmpty(), "drop still available for extraction");
+                ItemStackDrops.clearInto(inventory,drops::add);
+            }
+        });
+        t.assertTrue(drops.size()==2 && drops.get(0).is(Items.STONE) && drops.get(0).getCount()==3
+                && drops.get(1).is(Items.SAND) && drops.get(1).getCount()==2
+                && ItemStackDrops.clearInto(inventory,drops::add)==0, "duplicate spill on nested removal");
+        t.succeed();
     }
 
     private static final class Rig {

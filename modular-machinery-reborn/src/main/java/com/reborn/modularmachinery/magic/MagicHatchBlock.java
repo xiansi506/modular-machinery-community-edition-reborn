@@ -33,8 +33,9 @@ public final class MagicHatchBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
     @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof MagicHatchBlockEntity hatch) {
-            for (int i = 0; i < hatch.orbs().getSlots(); i++) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), hatch.orbs().getStackInSlot(i).copy());
+        if (!level.isClientSide && !state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof MagicHatchBlockEntity hatch) {
+            com.reborn.modularmachinery.block.ItemStackDrops.clearInto(hatch.orbs(),
+                    stack -> Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack));
         }
         super.onRemove(state, level, pos, next, moving);
     }

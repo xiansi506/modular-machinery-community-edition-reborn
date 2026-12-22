@@ -1,6 +1,6 @@
 # Structure authoring tool
 
-For **MMCER 0.129.1 / Minecraft 1.20.1 / Forge**, protocol **14**. Use updated clients and servers for the character export options. Creative mode and permission level 2 are required.
+For **MMCER 1.0.0 / Minecraft 1.20.1 / Forge**, protocol **14**. Use updated clients and servers for the character export options. Creative mode and permission level 2 are required.
 
 Use this tool when you have built the structure in a world. Select the blocks, right-click the controller and export a machine definition. [Install the result](#formats-and-saving) before adding a [processing recipe](Visual-recipe-editor.md). For a ready-made structure, start with the [three-block example](Quickstart.md).
 
@@ -47,4 +47,4 @@ Character exports use `0` for the controller and `_` for unselected cells. Symbo
 
 Saving checks the current session and world again. A stale preview, unreadable chunk, controller beyond 64 blocks or disk failure preserves the selection. Successful writes clear it; undo can restore it. Previews are paged at 8000 UTF-16 code units and complete exports are limited to approximately 4M code units.
 
-The new 33-case offline suite drives production selection/filter/export code and the real Rhino/builder path using lightweight world fixtures. Actual GUI rendering, clicks, outlines, multiplayer and portal transitions still need in-game acceptance. See the [update record](../归档/版本记录/更新记录-0.120.0.md).
+In single-player tests on 0.129.x, selection, export, reimport and incorrect-block outlines worked. If blocks change after preview, refresh the preview before saving. Portal transitions and multiplayer have not been verified for this release.

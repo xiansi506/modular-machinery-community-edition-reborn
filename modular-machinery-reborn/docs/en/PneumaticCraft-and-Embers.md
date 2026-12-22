@@ -1,6 +1,6 @@
 # PneumaticCraft and Embers Rekindled
 
-For **MMCER 0.129.1 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Integration checks used **PneumaticCraft: Repressurized 6.0.23** and **Embers Rekindled 1.20.1-1.4.7**. Each mod is optional and requires its own dependencies. [Embers Rekindled repository](https://github.com/RCXcrafter/EmbersRekindled)
+For **MMCER 1.0.0 / Minecraft 1.20.1 / Forge / Java 17**, protocol **14**. Integration checks used **PneumaticCraft: Repressurized 6.0.23** and **Embers Rekindled 1.20.1-1.4.7**. Each mod is optional and requires its own dependencies. [Embers Rekindled repository](https://github.com/RCXcrafter/EmbersRekindled)
 
 ## Try one craft
 
@@ -72,4 +72,4 @@ Use `io` = `'input'` or `'output'`, and pressure 0 for air output. See the [comp
 
 ## JEI and validation limits
 
-Air and Ember have separate input/output resource cells, blue/orange bars and tooltips with exact amounts, pressure conditions and script notes. Display scale is not available hatch capacity. Offline checks and build evidence are recorded in the [update notes](../归档/版本记录/更新记录-0.119.0.md). Actual pipe equalization, leaking/overpressure, Ember transfer networks, multiplayer synchronization and OpenGL visuals still need in-game acceptance.
+Read exact amounts and pressure requirements from JEI tooltips. The gauge scale is independent of hatch capacity. A sealed setup with PneumaticCraft 6.0.23 was tested in single player. Check for leaks before measuring air. When lowering Ember capacity, existing balances are preserved and new supply is blocked until the balance falls below the limit.
